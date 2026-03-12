@@ -34,7 +34,7 @@ func (r *workloadReconciler) Reconcile(ctx context.Context, wl *domain.Workload)
 	var staleInstances []domain.Instance
 
 	for _, inst := range instances {
-		if inst.Metadata.Labels["acendio.release_id"] == wl.ReleaseID {
+		if inst.Metadata.Labels["acendio.release_id"] == wl.ReleaseID && inst.State == "running" {
 			validInstances = append(validInstances, inst)
 		} else {
 			staleInstances = append(staleInstances, inst)

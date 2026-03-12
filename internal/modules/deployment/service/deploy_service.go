@@ -101,7 +101,18 @@ func (d *deploymentServiceImpl) Scale(ctx context.Context, appID string, replica
 		return err
 	}
 
-	go d.reconciler.Reconcile(context.Background(), wl)
+	go func() {
+		status, err := d.reconciler.Reconcile(context.Background(), wl)
+		if err != nil {
+			wl.Status.Phase = "Degraded"
+			wl.Status.Message = err.Error()
+		} else {
+			wl.Status = *status
+		}
+		d.wlRepo.Save(context.Background(), wl)
+	}()
+
+	// go d.reconciler.Reconcile(context.Background(), wl)
 
 	return nil
 }
