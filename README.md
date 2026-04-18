@@ -35,6 +35,43 @@ acendio/
 │
 ├── internal/
 │   ├── modules/                    # 📦 CÁC DOMAIN NGHIỆP VỤ (Tách biệt nhau)
+│   │   ├── project/                    # Domain mới: quản lý project
+│   │   │   ├── domain/
+│   │   │   │   ├── project.go
+│   │   │   │   └── params.go
+│   │   │   ├── ports/
+│   │   │   │   ├── repository.go
+│   │   │   │   └── service.go
+│   │   │   ├── service/
+│   │   │   │   └── project_service.go
+│   │   │   └── adapter/
+│   │   │       ├── handler/
+│   │   │       │   ├── http.go
+│   │   │       │   └── router.go
+│   │   │       └── repository/
+│   │   │           ├── model.go
+│   │   │           └── sqlite.go
+│   │   │
+│   │   ├── database/                   # Domain mới: DB resource + binding
+│   │   │   ├── domain/
+│   │   │   │   ├── resource.go         # byodb / managed
+│   │   │   │   └── binding.go          # app <-> db binding
+│   │   │   ├── ports/
+│   │   │   │   ├── repository.go
+│   │   │   │   ├── service.go
+│   │   │   │   └── provisioner.go      # interface provision DB
+│   │   │   ├── service/
+│   │   │   │   └── database_service.go
+│   │   │   └── adapter/
+│   │   │       ├── handler/
+│   │   │       │   ├── http.go
+│   │   │       │   └── router.go
+│   │   │       ├── repository/
+│   │   │       │   ├── model.go
+│   │   │       │   └── sqlite.go
+│   │   │       └── provisioner/
+│   │   │           └── docker_postgres.go   # phase sau
+│   │   │
 │   │   ├── app/                    # 👉 Domain 1: Quản lý Ứng dụng (CRUD, Env Vars)
 │   │   │   ├── domain/             # Entity: App, EnvVar
 │   │   │   ├── ports/              # Interfaces: AppRepository, AppService
