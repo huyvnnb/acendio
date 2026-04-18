@@ -12,11 +12,25 @@ type BuildHandler struct {
 	service ports.ReleaseService
 }
 
+type ErrorResponse struct {
+	Error string `json:"error"`
+}
+
 func NewBuildHandler(service ports.ReleaseService) *BuildHandler {
 	return &BuildHandler{service: service}
 }
 
-
+// CreateBuild godoc
+// @Summary Trigger a build release
+// @Tags releases
+// @Accept json
+// @Produce json
+// @Param appID path string true "App ID"
+// @Param request body CreateReleaseHTTPReq true "Build request"
+// @Success 201 {object} gin.H
+// @Failure 400 {object} ErrorResponse
+// @Failure 500 {object} ErrorResponse
+// @Router /api/v1/release/{appID} [post]
 func (h *BuildHandler) CreateBuild(c *gin.Context) {
 	appID := c.Param("appID")
 	var httpReq CreateReleaseHTTPReq
@@ -39,11 +53,17 @@ func (h *BuildHandler) CreateBuild(c *gin.Context) {
 		return
 	}
 
-	// 3. Trả về 201 Created
 	c.JSON(http.StatusCreated, release)
 }
 
-// GET /api/v1/releases/:releaseID
+// GetBuild godoc
+// @Summary Get release by ID
+// @Tags releases
+// @Produce json
+// @Param releaseID path string true "Release ID"
+// @Success 200 {object} gin.H
+// @Failure 404 {object} ErrorResponse
+// @Router /api/v1/release/{releaseID} [get]
 func (h *BuildHandler) GetBuild(c *gin.Context) {
 	releaseID := c.Param("releaseID")
 
@@ -56,14 +76,22 @@ func (h *BuildHandler) GetBuild(c *gin.Context) {
 	c.JSON(http.StatusOK, release)
 }
 
+// GetLatest godoc
+// @Summary Get latest release by app
+// @Tags releases
+// @Produce json
+// @Param appID path string true "App ID"
+// @Success 200 {object} gin.H
+// @Failure 404 {object} ErrorResponse
+// @Router /api/v1/release/latest/{appID} [get]
 func (h *BuildHandler) GetLatest(c *gin.Context) {
-    appID := c.Param("appID")
-    
-    release, err := h.service.GetLatestRelease(c.Request.Context(), appID)
-    if err != nil {
-        c.JSON(http.StatusNotFound, gin.H{"error": "No release found for this app"})
-        return
-    }
+	appID := c.Param("appID")
 
-    c.JSON(http.StatusOK, release)
+	release, err := h.service.GetLatestRelease(c.Request.Context(), appID)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "No release found for this app"})
+		return
+	}
+
+	c.JSON(http.StatusOK, release)
 }

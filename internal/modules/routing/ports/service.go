@@ -6,22 +6,31 @@ import (
 	"github.com/huyvnnb/acendio/internal/modules/routing/domain"
 )
 
-type IngressService interface {
-	// Thêm một tên miền (domain) cho App
-	ExposeApp(ctx context.Context, appID string, hostname string, enableSSL bool) (*domain.Ingress, error)
-
-	// Xóa tên miền
-	RemoveDomain(ctx context.Context, appID string, hostname string) error
-
-	// Lấy thông tin Ingress của một App
-	GetIngress(ctx context.Context, appID string) (*domain.Ingress, error)
+type ApplyIngressRequest struct {
+	Domains    []string
+	TargetPort int
 }
 
+type IngressService interface {
+	// ApplyIngress: Tạo mới hoặc cập nhật toàn bộ cấu hình Ingress của App.
+	ApplyIngress(ctx context.Context, appID string, req ApplyIngressRequest) error
+
+	// GetIngressByApp: Lấy thông tin để hiển thị.
+	GetIngressByApp(ctx context.Context, appID string) (*domain.Ingress, error)
+
+	// Sync: Hàm này quan trọng để Reconciler gọi khi container thay đổi IP.
+	Sync(ctx context.Context, appID string) error
+}
 
 type ProxyManager interface {
-	// Cấu hình Proxy để trỏ hostname vào mạng nội bộ của App
-	ApplyRoutingRule(ctx context.Context, rule domain.IngressSpec) error
-	
-	// Yêu cầu Proxy xóa luật định tuyến
-	RemoveRoutingRule(ctx context.Context, hostname string) error
+	// UpdateRouting: Đẩy cấu hình Ingress xuống Proxy.
+	// Proxy sẽ nhìn vào Ingress để tự tạo Router và Service tương ứng.
+	UpdateRouting(ctx context.Context, ingress *domain.Ingress, ips []string) error
+
+	// Cleanup: Xóa sạch mọi cấu hình liên quan đến App này trên Proxy.
+	Cleanup(ctx context.Context, appID string) error
+}
+
+type InstanceProvider interface {
+	GetActiveIPs(ctx context.Context, appID string) ([]string, error)
 }

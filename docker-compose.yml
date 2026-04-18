@@ -1,0 +1,22 @@
+services:
+  traefik:
+    image: traefik:v3.0
+    container_name: traefik
+    restart: unless-stopped
+    command:
+      - --providers.file.directory=/etc/traefik/dynamic
+      - --providers.file.watch=true
+      - --entrypoints.web.address=:80
+      - --api.dashboard=true
+      - --api.insecure=true
+      - --accesslog=true
+      - --accesslog.format=json
+    ports:
+      - "80:80"
+      - "8085:8080"
+    volumes:
+      - ./traefik-configs:/etc/traefik/dynamic:ro
+    read_only: true
+    tmpfs:
+      - /tmp
+    network_mode: bridge

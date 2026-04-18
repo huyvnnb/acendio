@@ -5,10 +5,12 @@ import (
 
 	"github.com/huyvnnb/acendio/internal/modules/deployment/domain"
 	sharePorts "github.com/huyvnnb/acendio/internal/modules/shared/ports"
+	routingPorts "github.com/huyvnnb/acendio/internal/modules/routing/ports"
 )
 
 type DeploymentService interface {
 	sharePorts.DeploymentTrigger
+	routingPorts.InstanceProvider
 	// Thay vì truyền WorkloadSpec, nên truyền AppID và ReleaseID.
 	// Service sẽ tự lấy thông tin từ AppRepo và ReleaseRepo để tạo WorkloadSpec.
 	ApplyDeployment(ctx context.Context, appID string, releaseID string) error

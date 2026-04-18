@@ -7,28 +7,28 @@ import (
 )
 
 type Workload struct {
-	Metadata shared.ObjectMeta
+	Metadata shared.ObjectMeta `json:"metadata"`
 
-	AppID     string
-	ReleaseID string
+	AppID     string `json:"app_id"`
+	ReleaseID string `json:"release_id"`
 
-	Spec WorkloadSpec
+	Spec WorkloadSpec `json:"spec"`
 
-	Status WorkloadStatus
+	Status WorkloadStatus `json:"status"`
 }
 
 type WorkloadSpec struct {
-	ImageURI string
-	Replicas int
-	Port     int
-	EnvVars  map[string]string
+	ImageURI string            `json:"image_uri"`
+	Replicas int               `json:"replicas"`
+	Port     int               `json:"port"`
+	EnvVars  map[string]string `json:"env_vars"`
 }
 
 type WorkloadStatus struct {
-	Phase           string // "Starting", "Running", "Degraded", "Stopped"
-	ActiveReplicas  int
-	LastReconcileAt time.Time
-	Message         string
+	Phase           string    `json:"phase"` // "Starting", "Running", "Degraded", "Stopped"
+	ActiveReplicas  int       `json:"active_replicas"`
+	LastReconcileAt time.Time `json:"last_reconcile_at"`
+	Message         string    `json:"message"`
 }
 
 type Instance struct {

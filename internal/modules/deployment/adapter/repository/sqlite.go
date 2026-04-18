@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/huyvnnb/acendio/internal/modules/deployment/domain"
 	"github.com/huyvnnb/acendio/internal/modules/deployment/ports"
@@ -68,9 +69,9 @@ func (s *sqliteRepo) SaveInstance(ctx context.Context, instance domain.Instance)
 	return s.db.WithContext(ctx).Save(model).Error
 }
 
-func NewSQLiteRepository(db *gorm.DB) ports.WorkloadRepository {
+func NewSQLiteRepository(db *gorm.DB) (ports.WorkloadRepository, error) {
 	if err := db.AutoMigrate(&WorkloadModel{}); err != nil {
-		panic("failed to migrate database: " + err.Error())
+		return nil, fmt.Errorf("failed to migrate deployment repository: %w", err)
 	}
-	return &sqliteRepo{db: db}
+	return &sqliteRepo{db: db}, nil
 }

@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/huyvnnb/acendio/internal/modules/build/domain"
 	"github.com/huyvnnb/acendio/internal/modules/build/ports"
@@ -12,11 +13,11 @@ type sqliteRepo struct {
 	db *gorm.DB
 }
 
-func NewSQLiteRepository(db *gorm.DB) ports.ReleaseRepository {
+func NewSQLiteRepository(db *gorm.DB) (ports.ReleaseRepository, error) {
 	if err := db.AutoMigrate(&ReleaseModel{}); err != nil {
-		panic("failed to migrate database: " + err.Error())
+		return nil, fmt.Errorf("failed to migrate build repository: %w", err)
 	}
-	return &sqliteRepo{db: db}
+	return &sqliteRepo{db: db}, nil
 }
 
 // FindByID implements ports.ReleaseRepository.
@@ -41,13 +42,13 @@ func (s *sqliteRepo) FindLatestByAppID(ctx context.Context, appID string) (*doma
 		First(&m).Error
 
 	if err != nil {
-        if err == gorm.ErrRecordNotFound {
-            return nil, nil
-        }
-        return nil, err
-    }
+		if err == gorm.ErrRecordNotFound {
+			return nil, nil
+		}
+		return nil, err
+	}
 
-    return m.ToDomain()
+	return m.ToDomain()
 }
 
 // Save implements ports.ReleaseRepository.

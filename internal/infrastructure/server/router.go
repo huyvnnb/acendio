@@ -1,23 +1,43 @@
 package server
 
 import (
-    "github.com/gin-gonic/gin"
-    appHttp "github.com/huyvnnb/acendio/internal/modules/app/adapter/handler"
-    buildHttp "github.com/huyvnnb/acendio/internal/modules/build/adapter/handler"
-    deployHttp "github.com/huyvnnb/acendio/internal/modules/deployment/adapter/handler"
-    
+	"net/http"
+
+	"github.com/gin-gonic/gin"
+	appHttp "github.com/huyvnnb/acendio/internal/modules/app/adapter/handler"
+	buildHttp "github.com/huyvnnb/acendio/internal/modules/build/adapter/handler"
+	deployHttp "github.com/huyvnnb/acendio/internal/modules/deployment/adapter/handler"
+	routingHttp "github.com/huyvnnb/acendio/internal/modules/routing/adapter/http"
+	swaggerFiles "github.com/swaggo/files"
+	ginSwagger "github.com/swaggo/gin-swagger"
 )
 
-func NewRouter(appH *appHttp.AppHandler, buildH *buildHttp.BuildHandler, deployH *deployHttp.DeploymentHandler) *gin.Engine {
-    r := gin.Default()
+func NewRouter(
+	appH *appHttp.AppHandler,
+	buildH *buildHttp.BuildHandler,
+	deployH *deployHttp.DeploymentHandler,
+	routingH *routingHttp.RoutingHandler,
+) *gin.Engine {
 
-    v1 := r.Group("/api/v1")
-    
-    // Gọi hàm đăng ký route của từng module
-    appHttp.RegisterAppRoutes(v1, appH)
-    buildHttp.RegisterBuildRoutes(v1, buildH)
-    deployHttp.RegisterDeployRoutes(v1, deployH)
+	r := gin.Default()
 
-    
-    return r
+	r.GET("/health", func(c *gin.Context) {
+		c.JSON(http.StatusOK, gin.H{"status": "ok"})
+	})
+
+	r.GET("/ready", func(c *gin.Context) {
+		c.JSON(http.StatusOK, gin.H{"status": "ready"})
+	})
+
+	r.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
+
+	v1 := r.Group("/api/v1")
+
+	// Gọi hàm đăng ký route của từng module
+	appHttp.RegisterAppRoutes(v1, appH)
+	buildHttp.RegisterBuildRoutes(v1, buildH)
+	deployHttp.RegisterDeployRoutes(v1, deployH)
+	routingHttp.RegisterRoutingRoutes(v1, routingH)
+
+	return r
 }

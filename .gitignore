@@ -40,3 +40,6 @@ bin/
 
 # Air
 .air.toml
+
+# Traefik
+traefik-configs/

@@ -12,6 +12,7 @@ import (
 
 type deploymentServiceImpl struct {
 	reconciler domain.Reconciler
+	driver     ports.ContainerDriver
 	wlRepo     ports.WorkloadRepository
 	appRepo    appPorts.AppRepository
 	relRepo    relPorts.ReleaseRepository
@@ -22,12 +23,14 @@ func NewDeploymentService(
 	wlRepo ports.WorkloadRepository,
 	appRepo appPorts.AppRepository,
 	relRepo relPorts.ReleaseRepository,
+	driver ports.ContainerDriver,
 ) ports.DeploymentService {
 	return &deploymentServiceImpl{
 		reconciler: r,
 		wlRepo:     wlRepo,
 		appRepo:    appRepo,
 		relRepo:    relRepo,
+		driver:     driver,
 	}
 }
 
@@ -122,9 +125,28 @@ func (d *deploymentServiceImpl) TriggerReconcile(ctx context.Context, appID stri
 	if err != nil {
 		return fmt.Errorf("Fail to find successful build: %w", err)
 	}
+	if latestRelease == nil {
+		return fmt.Errorf("no release found for app %s", appID)
+	}
 	if latestRelease.Status.Phase != "Ready" {
 		return fmt.Errorf("Release is not ready, please build again before deploy")
 	}
 
 	return d.ApplyDeployment(ctx, appID, latestRelease.Metadata.ID)
+}
+
+func (d *deploymentServiceImpl) GetActiveIPs(ctx context.Context, appID string) ([]string, error) {
+	instances, err := d.driver.ListInstances(ctx, appID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to list instances for app %s: %w", appID, err)
+	}
+
+	ips := make([]string, 0, len(instances))
+	for _, instance := range instances {
+		if instance.State == "running" && instance.IP != "" {
+			ips = append(ips, instance.IP)
+		}
+	}
+
+	return ips, nil
 }

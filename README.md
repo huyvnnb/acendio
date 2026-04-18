@@ -111,3 +111,17 @@ Tạo file `.env` (nếu có file mẫu) và cấu hình các biến môi trư�
 ```
 go run cmd/server/main.go
 ```
+
+## Swagger API Docs
+
+Sau khi chạy server, mở Swagger UI tại:
+
+```
+http://localhost:8080/swagger/index.html
+```
+
+Nếu thay đổi endpoint hoặc request/response model, regenerate docs bằng lệnh:
+
+```
+swag init --generalInfo cmd/server/main.go --output docs --parseDependency --parseInternal
+```

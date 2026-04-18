@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 	"errors"
+	"fmt"
 
 	"github.com/huyvnnb/acendio/internal/modules/app/domain"
 	"github.com/huyvnnb/acendio/internal/modules/app/ports"
@@ -14,11 +15,11 @@ type sqliteRepo struct {
 	db *gorm.DB
 }
 
-func NewSQLiteRepository(db *gorm.DB) ports.AppRepository {
+func NewSQLiteRepository(db *gorm.DB) (ports.AppRepository, error) {
 	if err := db.AutoMigrate(&AppModel{}); err != nil {
-        panic("failed to migrate database: " + err.Error()) 
-    }
-	return &sqliteRepo{db: db}
+		return nil, fmt.Errorf("failed to migrate app repository: %w", err)
+	}
+	return &sqliteRepo{db: db}, nil
 }
 
 func (r *sqliteRepo) Save(ctx context.Context, app *domain.Application) error {
@@ -35,22 +36,22 @@ func (r *sqliteRepo) FindByID(ctx context.Context, id string) (*domain.Applicati
 	err := r.db.WithContext(ctx).First(&model, "id = ?", id).Error
 
 	if err != nil {
-        if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, domain.ErrAppNotFound 
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, domain.ErrAppNotFound
 		}
 		return nil, err
-    }
+	}
 
 	return model.ToDomain()
 }
 
 func (r *sqliteRepo) FindAll(ctx context.Context, page, pageSize int) ([]*domain.Application, int64, error) {
-    var models []AppModel
+	var models []AppModel
 	var total int64
 
 	if err := r.db.WithContext(ctx).Model(&AppModel{}).Count(&total).Error; err != nil {
-        return nil, 0, err
-    }
+		return nil, 0, err
+	}
 
 	err := r.db.WithContext(ctx).Scopes(util.Paginate(page, pageSize)).Find(&models).Error
 
@@ -60,28 +61,26 @@ func (r *sqliteRepo) FindAll(ctx context.Context, page, pageSize int) ([]*domain
 
 	apps := make([]*domain.Application, len(models))
 	for i, m := range models {
-        app, err := m.ToDomain()
-        if err != nil {
-            return nil, 0, err
-        }
-        apps[i] = app
-    }
+		app, err := m.ToDomain()
+		if err != nil {
+			return nil, 0, err
+		}
+		apps[i] = app
+	}
 
 	return apps, total, nil
 }
 
 func (r *sqliteRepo) Delete(ctx context.Context, id string) error {
-    result := r.db.WithContext(ctx).Delete(&AppModel{}, "id = ?", id)
+	result := r.db.WithContext(ctx).Delete(&AppModel{}, "id = ?", id)
 
 	if result.Error != nil {
-        return result.Error
-    }
+		return result.Error
+	}
 
-    if result.RowsAffected == 0 {
-        return domain.ErrAppNotFound
-    }
+	if result.RowsAffected == 0 {
+		return domain.ErrAppNotFound
+	}
 
 	return nil
 }
-
-

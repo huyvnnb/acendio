@@ -1,0 +1,598 @@
+basePath: /
+definitions:
+  domain.AppSpec:
+    properties:
+      branch:
+        type: string
+      build_method:
+        type: string
+      env_vars:
+        additionalProperties:
+          type: string
+        type: object
+      port:
+        type: integer
+      replicas:
+        type: integer
+      repo_url:
+        type: string
+      target_commit:
+        type: string
+    type: object
+  domain.AppStatus:
+    properties:
+      available_replicas:
+        type: integer
+      current_image_uri:
+        type: string
+      current_release_id:
+        type: string
+      phase:
+        type: string
+      reason:
+        type: string
+    type: object
+  domain.Application:
+    properties:
+      metadata:
+        $ref: '#/definitions/domain.ObjectMeta'
+      spec:
+        $ref: '#/definitions/domain.AppSpec'
+      status:
+        $ref: '#/definitions/domain.AppStatus'
+    type: object
+  domain.ObjectMeta:
+    properties:
+      created_at:
+        type: string
+      id:
+        type: string
+      labels:
+        additionalProperties:
+          type: string
+        type: object
+      name:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  gin.H:
+    additionalProperties: {}
+    type: object
+  github_com_huyvnnb_acendio_internal_modules_app_adapter_handler.ErrorResponse:
+    properties:
+      error:
+        type: string
+    type: object
+  github_com_huyvnnb_acendio_internal_modules_build_adapter_handler.ErrorResponse:
+    properties:
+      error:
+        type: string
+    type: object
+  github_com_huyvnnb_acendio_internal_modules_deployment_adapter_handler.ErrorResponse:
+    properties:
+      error:
+        type: string
+    type: object
+  handler.AppListMeta:
+    properties:
+      page:
+        type: integer
+      size:
+        type: integer
+      total:
+        type: integer
+    type: object
+  handler.AppListResponse:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/domain.Application'
+        type: array
+      meta:
+        $ref: '#/definitions/handler.AppListMeta'
+    type: object
+  handler.ApplyDeploymentReq:
+    properties:
+      app_id:
+        type: string
+      release_id:
+        type: string
+    type: object
+  handler.CreateReleaseHTTPReq:
+    properties:
+      builder:
+        type: string
+      git_branch:
+        type: string
+      git_commit:
+        type: string
+    type: object
+  handler.MessageResponse:
+    properties:
+      message:
+        type: string
+    type: object
+  handler.ScaleWorkloadReq:
+    properties:
+      app_id:
+        type: string
+      replicas:
+        minimum: 0
+        type: integer
+    required:
+    - app_id
+    - replicas
+    type: object
+  http.ApplyIngressRequest:
+    properties:
+      domains:
+        items:
+          type: string
+        minItems: 1
+        type: array
+      target_port:
+        maximum: 65535
+        type: integer
+    required:
+    - domains
+    - target_port
+    type: object
+  http.ErrorResponse:
+    properties:
+      error:
+        type: string
+    type: object
+  http.MessageResponse:
+    properties:
+      message:
+        type: string
+    type: object
+  ports.CreateAppReq:
+    properties:
+      branch:
+        type: string
+      build_method:
+        type: string
+      env_vars:
+        additionalProperties:
+          type: string
+        type: object
+      name:
+        type: string
+      port:
+        type: integer
+      replicas:
+        type: integer
+      repo_url:
+        type: string
+    required:
+    - name
+    - repo_url
+    type: object
+  ports.UpdateSpecReq:
+    properties:
+      branch:
+        type: string
+      build_method:
+        type: string
+      env_vars:
+        additionalProperties:
+          type: string
+        type: object
+      port:
+        type: integer
+      replicas:
+        type: integer
+      repo_url:
+        type: string
+    type: object
+info:
+  contact: {}
+  description: Acendio PaaS API for app, build, deployment, and ingress management.
+  title: Acendio API
+  version: "1.0"
+paths:
+  /api/v1/apps:
+    get:
+      parameters:
+      - default: 1
+        description: Page number
+        in: query
+        name: page
+        type: integer
+      - default: 10
+        description: Page size
+        in: query
+        name: pageSize
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.AppListResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_app_adapter_handler.ErrorResponse'
+      summary: List apps
+      tags:
+      - apps
+    post:
+      consumes:
+      - application/json
+      description: Create an app definition from source repository settings
+      parameters:
+      - description: Create app payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/ports.CreateAppReq'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/domain.Application'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_app_adapter_handler.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_app_adapter_handler.ErrorResponse'
+      summary: Create a new app
+      tags:
+      - apps
+  /api/v1/apps/{id}:
+    get:
+      parameters:
+      - description: App ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/domain.Application'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_app_adapter_handler.ErrorResponse'
+      summary: Get app by ID
+      tags:
+      - apps
+  /api/v1/apps/{id}/spec:
+    patch:
+      consumes:
+      - application/json
+      description: Update app runtime/build specification
+      parameters:
+      - description: App ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Update spec payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/ports.UpdateSpecReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/domain.Application'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_app_adapter_handler.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_app_adapter_handler.ErrorResponse'
+      summary: Update app spec
+      tags:
+      - apps
+  /api/v1/deploy/{appID}/reconcile:
+    post:
+      parameters:
+      - description: App ID
+        in: path
+        name: appID
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "202":
+          description: Accepted
+          schema:
+            $ref: '#/definitions/handler.MessageResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_deployment_adapter_handler.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_deployment_adapter_handler.ErrorResponse'
+      summary: Trigger reconcile manually
+      tags:
+      - deployment
+  /api/v1/deploy/{appID}/status:
+    get:
+      parameters:
+      - description: App ID
+        in: path
+        name: appID
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/gin.H'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_deployment_adapter_handler.ErrorResponse'
+      summary: Get deployment status
+      tags:
+      - deployment
+  /api/v1/deploy/apply:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Apply deployment request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.ApplyDeploymentReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.MessageResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_deployment_adapter_handler.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_deployment_adapter_handler.ErrorResponse'
+      summary: Apply deployment
+      tags:
+      - deployment
+  /api/v1/deploy/scale:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Scale request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.ScaleWorkloadReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.MessageResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_deployment_adapter_handler.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_deployment_adapter_handler.ErrorResponse'
+      summary: Scale deployed workload
+      tags:
+      - deployment
+  /api/v1/ingress/{appID}:
+    delete:
+      parameters:
+      - description: App ID
+        in: path
+        name: appID
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/http.MessageResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      summary: Delete ingress configuration
+      tags:
+      - ingress
+    get:
+      parameters:
+      - description: App ID
+        in: path
+        name: appID
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/gin.H'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.MessageResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      summary: Get ingress configuration for app
+      tags:
+      - ingress
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: App ID
+        in: path
+        name: appID
+        required: true
+        type: string
+      - description: Ingress request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/http.ApplyIngressRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/http.MessageResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      summary: Apply ingress configuration
+      tags:
+      - ingress
+  /api/v1/ingress/{appID}/sync:
+    post:
+      parameters:
+      - description: App ID
+        in: path
+        name: appID
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/http.MessageResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      summary: Sync ingress runtime routing
+      tags:
+      - ingress
+  /api/v1/release/{appID}:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: App ID
+        in: path
+        name: appID
+        required: true
+        type: string
+      - description: Build request
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.CreateReleaseHTTPReq'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/gin.H'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_build_adapter_handler.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_build_adapter_handler.ErrorResponse'
+      summary: Trigger a build release
+      tags:
+      - releases
+  /api/v1/release/{releaseID}:
+    get:
+      parameters:
+      - description: Release ID
+        in: path
+        name: releaseID
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/gin.H'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_build_adapter_handler.ErrorResponse'
+      summary: Get release by ID
+      tags:
+      - releases
+  /api/v1/release/latest/{appID}:
+    get:
+      parameters:
+      - description: App ID
+        in: path
+        name: appID
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/gin.H'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_build_adapter_handler.ErrorResponse'
+      summary: Get latest release by app
+      tags:
+      - releases
+schemes:
+- http
+- https
+swagger: "2.0"

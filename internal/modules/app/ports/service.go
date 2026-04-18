@@ -7,22 +7,22 @@ import (
 )
 
 type CreateAppReq struct {
-	Name        string `json:"name" binding:"required"`
-	RepoURL     string `json:"repo_url" binding:"required"`
-	BuildMethod string `json:"build_method"`
-	Branch      string `json:"branch"`
-	Replicas    int `json:"replicas"`
-	Port        int `json:"port"`
+	Name        string            `json:"name" binding:"required"`
+	RepoURL     string            `json:"repo_url" binding:"required"`
+	BuildMethod string            `json:"build_method"`
+	Branch      string            `json:"branch"`
+	Replicas    int               `json:"replicas"`
+	Port        int               `json:"port"`
 	EnvVars     map[string]string `json:"env_vars"`
 }
 
 type UpdateSpecReq struct {
-	RepoURL     *string
-	Branch      *string
-	BuildMethod *string
-	Replicas    *int
-	Port        *int
-	EnvVars     map[string]string
+	RepoURL     *string           `json:"repo_url,omitempty"`
+	Branch      *string           `json:"branch,omitempty"`
+	BuildMethod *string           `json:"build_method,omitempty"`
+	Replicas    *int              `json:"replicas,omitempty"`
+	Port        *int              `json:"port,omitempty"`
+	EnvVars     map[string]string `json:"env_vars,omitempty"`
 }
 
 type AppService interface {
