@@ -31,6 +31,9 @@ import (
 	deployHandlerAdapter "github.com/huyvnnb/acendio/internal/modules/deployment/adapter/handler"
 	deployRepoAdapter "github.com/huyvnnb/acendio/internal/modules/deployment/adapter/repository"
 	deployServiceImpl "github.com/huyvnnb/acendio/internal/modules/deployment/service"
+	projectHandlerAdapter "github.com/huyvnnb/acendio/internal/modules/project/adapter/handler"
+	projectRepoAdapter "github.com/huyvnnb/acendio/internal/modules/project/adapter/repository"
+	projectServiceImpl "github.com/huyvnnb/acendio/internal/modules/project/service"
 
 	routingHandlerAdapter "github.com/huyvnnb/acendio/internal/modules/routing/adapter/http"
 	routingRepoAdapter "github.com/huyvnnb/acendio/internal/modules/routing/adapter/repository"
@@ -140,6 +143,14 @@ func main() {
 	buildService := buildServiceImpl.NewReleaseService(buildRepo, appRepo, cnbBuilder, deploymentService, gitService)
 	buildHandler := buildHandlerAdapter.NewBuildHandler(buildService)
 
+	// Project
+	projectRepo, err := projectRepoAdapter.NewSQLiteRepository(db)
+	if err != nil {
+		log.Fatal("Failed to initialize project repository:", err)
+	}
+	projectService := projectServiceImpl.NewProjectService(projectRepo)
+	projectHandler := projectHandlerAdapter.NewProjectHandler(projectService)
+
 	// Routing
 	traefikManager := proxyAdapter.NewTraefikManager(traefikConfigDir, baseDomain)
 	routingRepo, err := routingRepoAdapter.NewSQLiteRepository(db)
@@ -149,7 +160,7 @@ func main() {
 	routingService := routingServiceImpl.NewRoutingService(routingRepo, deploymentService, traefikManager)
 	routingHandler := routingHandlerAdapter.NewRoutingHandler(routingService)
 
-	r := server.NewRouter(appHandler, buildHandler, deploymentHandler, routingHandler)
+	r := server.NewRouter(appHandler, buildHandler, deploymentHandler, projectHandler, routingHandler)
 
 	httpServer := &http.Server{
 		Addr:              ":" + strconv.Itoa(port),

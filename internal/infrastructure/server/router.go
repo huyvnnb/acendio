@@ -7,6 +7,7 @@ import (
 	appHttp "github.com/huyvnnb/acendio/internal/modules/app/adapter/handler"
 	buildHttp "github.com/huyvnnb/acendio/internal/modules/build/adapter/handler"
 	deployHttp "github.com/huyvnnb/acendio/internal/modules/deployment/adapter/handler"
+	projectHttp "github.com/huyvnnb/acendio/internal/modules/project/adapter/handler"
 	routingHttp "github.com/huyvnnb/acendio/internal/modules/routing/adapter/http"
 	swaggerFiles "github.com/swaggo/files"
 	ginSwagger "github.com/swaggo/gin-swagger"
@@ -16,6 +17,7 @@ func NewRouter(
 	appH *appHttp.AppHandler,
 	buildH *buildHttp.BuildHandler,
 	deployH *deployHttp.DeploymentHandler,
+	projectH *projectHttp.ProjectHandler,
 	routingH *routingHttp.RoutingHandler,
 ) *gin.Engine {
 
@@ -37,6 +39,7 @@ func NewRouter(
 	appHttp.RegisterAppRoutes(v1, appH)
 	buildHttp.RegisterBuildRoutes(v1, buildH)
 	deployHttp.RegisterDeployRoutes(v1, deployH)
+	projectHttp.RegisterProjectRoutes(v1, projectH)
 	routingHttp.RegisterRoutingRoutes(v1, routingH)
 
 	return r

@@ -56,6 +56,44 @@ definitions:
       updated_at:
         type: string
     type: object
+  domain.Project:
+    properties:
+      metadata:
+        $ref: '#/definitions/domain.ObjectMeta'
+      spec:
+        $ref: '#/definitions/domain.ProjectSpec'
+      status:
+        $ref: '#/definitions/domain.ProjectStatus'
+    type: object
+  domain.ProjectPhase:
+    enum:
+    - Active
+    - Pending
+    - Error
+    - Archived
+    type: string
+    x-enum-varnames:
+    - ProjectPhaseActive
+    - ProjectPhasePending
+    - ProjectPhaseError
+    - ProjectPhaseArchived
+  domain.ProjectSpec:
+    properties:
+      description:
+        type: string
+      name:
+        type: string
+    type: object
+  domain.ProjectStatus:
+    properties:
+      message:
+        description: Lưu thông tin lỗi nếu có
+        type: string
+      phase:
+        allOf:
+        - $ref: '#/definitions/domain.ProjectPhase'
+        description: '"Active", "Inactive", "Archived"'
+    type: object
   gin.H:
     additionalProperties: {}
     type: object
@@ -72,6 +110,21 @@ definitions:
   github_com_huyvnnb_acendio_internal_modules_deployment_adapter_handler.ErrorResponse:
     properties:
       error:
+        type: string
+    type: object
+  github_com_huyvnnb_acendio_internal_modules_deployment_adapter_handler.MessageResponse:
+    properties:
+      message:
+        type: string
+    type: object
+  github_com_huyvnnb_acendio_internal_modules_project_adapter_handler.ErrorResponse:
+    properties:
+      error:
+        type: string
+    type: object
+  github_com_huyvnnb_acendio_internal_modules_project_adapter_handler.MessageResponse:
+    properties:
+      message:
         type: string
     type: object
   handler.AppListMeta:
@@ -99,6 +152,20 @@ definitions:
       release_id:
         type: string
     type: object
+  handler.CreateProjectReq:
+    properties:
+      description:
+        type: string
+      name:
+        type: string
+    required:
+    - name
+    type: object
+  handler.CreateProjectResponse:
+    properties:
+      id:
+        type: string
+    type: object
   handler.CreateReleaseHTTPReq:
     properties:
       builder:
@@ -108,10 +175,21 @@ definitions:
       git_commit:
         type: string
     type: object
-  handler.MessageResponse:
+  handler.ProjectListMeta:
     properties:
-      message:
-        type: string
+      page:
+        type: integer
+      size:
+        type: integer
+    type: object
+  handler.ProjectListResponse:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/domain.Project'
+        type: array
+      meta:
+        $ref: '#/definitions/handler.ProjectListMeta'
     type: object
   handler.ScaleWorkloadReq:
     properties:
@@ -123,6 +201,15 @@ definitions:
     required:
     - app_id
     - replicas
+    type: object
+  handler.UpdateProjectReq:
+    properties:
+      description:
+        type: string
+      name:
+        type: string
+    required:
+    - name
     type: object
   http.ApplyIngressRequest:
     properties:
@@ -320,7 +407,7 @@ paths:
         "202":
           description: Accepted
           schema:
-            $ref: '#/definitions/handler.MessageResponse'
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_deployment_adapter_handler.MessageResponse'
         "409":
           description: Conflict
           schema:
@@ -371,7 +458,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/handler.MessageResponse'
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_deployment_adapter_handler.MessageResponse'
         "400":
           description: Bad Request
           schema:
@@ -400,7 +487,7 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/handler.MessageResponse'
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_deployment_adapter_handler.MessageResponse'
         "400":
           description: Bad Request
           schema:
@@ -514,6 +601,159 @@ paths:
       summary: Sync ingress runtime routing
       tags:
       - ingress
+  /api/v1/projects:
+    get:
+      parameters:
+      - default: 1
+        description: Page number
+        in: query
+        name: page
+        type: integer
+      - default: 10
+        description: Page size
+        in: query
+        name: page_size
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.ProjectListResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_project_adapter_handler.ErrorResponse'
+      summary: List projects
+      tags:
+      - projects
+    post:
+      consumes:
+      - application/json
+      description: Create a logical project to group apps and shared resources
+      parameters:
+      - description: Create project payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.CreateProjectReq'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/handler.CreateProjectResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_project_adapter_handler.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_project_adapter_handler.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_project_adapter_handler.ErrorResponse'
+      summary: Create project
+      tags:
+      - projects
+  /api/v1/projects/{projectID}:
+    delete:
+      parameters:
+      - description: Project ID
+        in: path
+        name: projectID
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_project_adapter_handler.MessageResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_project_adapter_handler.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_project_adapter_handler.ErrorResponse'
+      summary: Delete project
+      tags:
+      - projects
+    get:
+      parameters:
+      - description: Project ID
+        in: path
+        name: projectID
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/domain.Project'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_project_adapter_handler.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_project_adapter_handler.ErrorResponse'
+      summary: Get project by ID
+      tags:
+      - projects
+    put:
+      consumes:
+      - application/json
+      description: Update project name and description
+      parameters:
+      - description: Project ID
+        in: path
+        name: projectID
+        required: true
+        type: string
+      - description: Update project payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/handler.UpdateProjectReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_project_adapter_handler.MessageResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_project_adapter_handler.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_project_adapter_handler.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_project_adapter_handler.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_project_adapter_handler.ErrorResponse'
+      summary: Update project
+      tags:
+      - projects
   /api/v1/release/{appID}:
     post:
       consumes:
