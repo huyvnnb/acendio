@@ -5,17 +5,20 @@ import (
 	"errors"
 	"fmt"
 
+	appPorts "github.com/huyvnnb/acendio/internal/modules/app/ports"
 	"github.com/huyvnnb/acendio/internal/modules/project/domain"
 	"github.com/huyvnnb/acendio/internal/modules/project/ports"
 )
 
 type projectServiceImpl struct {
-	repo ports.ProjectRepository
+	repo    ports.ProjectRepository
+	appRepo appPorts.AppRepository
 }
 
-func NewProjectService(repo ports.ProjectRepository) ports.ProjectService {
+func NewProjectService(repo ports.ProjectRepository, appRepo appPorts.AppRepository) ports.ProjectService {
 	return &projectServiceImpl{
-		repo: repo,
+		repo:    repo,
+		appRepo: appRepo,
 	}
 }
 
@@ -47,6 +50,14 @@ func (p *projectServiceImpl) CreateProject(ctx context.Context, name string, des
 
 // DeleteProject implements [ports.ProjectService].
 func (p *projectServiceImpl) DeleteProject(ctx context.Context, projectID string) error {
+	appCount, err := p.appRepo.CountByProjectID(ctx, projectID)
+	if err != nil {
+		return fmt.Errorf("failed to check project apps: %w", err)
+	}
+	if appCount > 0 {
+		return domain.ErrProjectHasApps
+	}
+
 	if err := p.repo.Delete(ctx, projectID); err != nil {
 		if errors.Is(err, domain.ErrProjectNotFound) {
 			return err

@@ -45,15 +45,19 @@ func (r *sqliteRepo) FindByID(ctx context.Context, id string) (*domain.Applicati
 	return model.ToDomain()
 }
 
-func (r *sqliteRepo) FindAll(ctx context.Context, page, pageSize int) ([]*domain.Application, int64, error) {
+func (r *sqliteRepo) FindAll(ctx context.Context, projectID string, page, pageSize int) ([]*domain.Application, int64, error) {
 	var models []AppModel
 	var total int64
+	query := r.db.WithContext(ctx).Model(&AppModel{})
+	if projectID != "" {
+		query = query.Where("project_id = ?", projectID)
+	}
 
-	if err := r.db.WithContext(ctx).Model(&AppModel{}).Count(&total).Error; err != nil {
+	if err := query.Count(&total).Error; err != nil {
 		return nil, 0, err
 	}
 
-	err := r.db.WithContext(ctx).Scopes(util.Paginate(page, pageSize)).Find(&models).Error
+	err := query.Scopes(util.Paginate(page, pageSize)).Find(&models).Error
 
 	if err != nil {
 		return nil, 0, err
@@ -69,6 +73,15 @@ func (r *sqliteRepo) FindAll(ctx context.Context, page, pageSize int) ([]*domain
 	}
 
 	return apps, total, nil
+}
+
+func (r *sqliteRepo) CountByProjectID(ctx context.Context, projectID string) (int64, error) {
+	var total int64
+	err := r.db.WithContext(ctx).Model(&AppModel{}).Where("project_id = ?", projectID).Count(&total).Error
+	if err != nil {
+		return 0, err
+	}
+	return total, nil
 }
 
 func (r *sqliteRepo) Delete(ctx context.Context, id string) error {

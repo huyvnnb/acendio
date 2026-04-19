@@ -16,8 +16,9 @@ func TestNewApplication(t *testing.T) {
 		{
 			name: "Hợp lệ - Dùng giá trị mặc định",
 			params: domain.CreateAppParams{
-				Name:    "my-app",
-				RepoURL: "github.com/org/repo",
+				ProjectID: "project-1",
+				Name:      "my-app",
+				RepoURL:   "github.com/org/repo",
 			},
 			wantErr: false,
 			check: func(a *domain.Application) bool {
@@ -27,15 +28,25 @@ func TestNewApplication(t *testing.T) {
 		{
 			name: "Lỗi - Thiếu RepoURL",
 			params: domain.CreateAppParams{
-				Name: "no-repo",
+				ProjectID: "project-1",
+				Name:      "no-repo",
+			},
+			wantErr: true,
+		},
+		{
+			name: "Lỗi - Thiếu ProjectID",
+			params: domain.CreateAppParams{
+				Name:    "no-project",
+				RepoURL: "github.com/org/repo",
 			},
 			wantErr: true,
 		},
 		{
 			name: "Hợp lệ - Khởi tạo map EnvVars",
 			params: domain.CreateAppParams{
-				Name:    "env-test",
-				RepoURL: "github.com/org/repo",
+				ProjectID: "project-1",
+				Name:      "env-test",
+				RepoURL:   "github.com/org/repo",
 			},
 			wantErr: false,
 			check: func(a *domain.Application) bool {

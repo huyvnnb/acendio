@@ -36,7 +36,7 @@ func (s *sqliteRepo) Create(ctx context.Context, project *domain.Project) error 
 // Delete implements [ports.ProjectRepository].
 func (s *sqliteRepo) Delete(ctx context.Context, id string) error {
 	model := &ProjectModel{}
-	if err := s.db.WithContext(ctx).First(model, id).Error; err != nil {
+	if err := s.db.WithContext(ctx).First(model, "id = ?", id).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return domain.ErrProjectNotFound
 		}
@@ -51,7 +51,7 @@ func (s *sqliteRepo) Delete(ctx context.Context, id string) error {
 // GetByID implements [ports.ProjectRepository].
 func (s *sqliteRepo) GetByID(ctx context.Context, id string) (*domain.Project, error) {
 	model := &ProjectModel{}
-	if err := s.db.WithContext(ctx).First(model, id).Error; err != nil {
+	if err := s.db.WithContext(ctx).First(model, "id = ?", id).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, domain.ErrProjectNotFound
 		}

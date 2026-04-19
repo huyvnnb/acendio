@@ -26,6 +26,13 @@ const docTemplate = `{
                 "summary": "List apps",
                 "parameters": [
                     {
+                        "type": "string",
+                        "description": "Project ID",
+                        "name": "project_id",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
                         "type": "integer",
                         "default": 1,
                         "description": "Page number",
@@ -36,7 +43,7 @@ const docTemplate = `{
                         "type": "integer",
                         "default": 10,
                         "description": "Page size",
-                        "name": "pageSize",
+                        "name": "page_size",
                         "in": "query"
                     }
                 ],
@@ -45,6 +52,12 @@ const docTemplate = `{
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/handler.AppListResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_huyvnnb_acendio_internal_modules_app_adapter_handler.ErrorResponse"
                         }
                     },
                     "500": {
@@ -116,6 +129,13 @@ const docTemplate = `{
                         "name": "id",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Project ID",
+                        "name": "project_id",
+                        "in": "query",
+                        "required": true
                     }
                 ],
                 "responses": {
@@ -125,8 +145,65 @@ const docTemplate = `{
                             "$ref": "#/definitions/domain.Application"
                         }
                     },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_huyvnnb_acendio_internal_modules_app_adapter_handler.ErrorResponse"
+                        }
+                    },
                     "404": {
                         "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_huyvnnb_acendio_internal_modules_app_adapter_handler.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "apps"
+                ],
+                "summary": "Delete app by ID",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "App ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Project ID",
+                        "name": "project_id",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_huyvnnb_acendio_internal_modules_app_adapter_handler.MessageResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_huyvnnb_acendio_internal_modules_app_adapter_handler.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_huyvnnb_acendio_internal_modules_app_adapter_handler.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
                         "schema": {
                             "$ref": "#/definitions/github_com_huyvnnb_acendio_internal_modules_app_adapter_handler.ErrorResponse"
                         }
@@ -156,6 +233,13 @@ const docTemplate = `{
                         "required": true
                     },
                     {
+                        "type": "string",
+                        "description": "Project ID",
+                        "name": "project_id",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
                         "description": "Update spec payload",
                         "name": "request",
                         "in": "body",
@@ -174,6 +258,12 @@ const docTemplate = `{
                     },
                     "400": {
                         "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_huyvnnb_acendio_internal_modules_app_adapter_handler.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
                         "schema": {
                             "$ref": "#/definitions/github_com_huyvnnb_acendio_internal_modules_app_adapter_handler.ErrorResponse"
                         }
@@ -730,6 +820,12 @@ const docTemplate = `{
                             "$ref": "#/definitions/github_com_huyvnnb_acendio_internal_modules_project_adapter_handler.ErrorResponse"
                         }
                     },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_huyvnnb_acendio_internal_modules_project_adapter_handler.ErrorResponse"
+                        }
+                    },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
@@ -879,6 +975,9 @@ const docTemplate = `{
                 "port": {
                     "type": "integer"
                 },
+                "project_id": {
+                    "type": "string"
+                },
                 "replicas": {
                     "type": "integer"
                 },
@@ -1012,6 +1111,14 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "error": {
+                    "type": "string"
+                }
+            }
+        },
+        "github_com_huyvnnb_acendio_internal_modules_app_adapter_handler.MessageResponse": {
+            "type": "object",
+            "properties": {
+                "message": {
                     "type": "string"
                 }
             }
@@ -1226,6 +1333,7 @@ const docTemplate = `{
             "type": "object",
             "required": [
                 "name",
+                "project_id",
                 "repo_url"
             ],
             "properties": {
@@ -1246,6 +1354,9 @@ const docTemplate = `{
                 },
                 "port": {
                     "type": "integer"
+                },
+                "project_id": {
+                    "type": "string"
                 },
                 "replicas": {
                     "type": "integer"

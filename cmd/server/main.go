@@ -110,6 +110,14 @@ func main() {
 		log.Fatal("Failed to initialize app repository:", err)
 	}
 
+	// Project
+	projectRepo, err := projectRepoAdapter.NewSQLiteRepository(db)
+	if err != nil {
+		log.Fatal("Failed to initialize project repository:", err)
+	}
+	projectService := projectServiceImpl.NewProjectService(projectRepo, appRepo)
+	projectHandler := projectHandlerAdapter.NewProjectHandler(projectService)
+
 	// Build
 	buildRepo, err := buildRepoAdapter.NewSQLiteRepository(db)
 	if err != nil {
@@ -135,21 +143,13 @@ func main() {
 	deploymentService := deployServiceImpl.NewDeploymentService(reconciler, wlRepo, appRepo, buildRepo, driver)
 	deploymentHandler := deployHandlerAdapter.NewDeploymentHandler(deploymentService)
 
-	appService := appServiceImpl.NewAppService(appRepo, deploymentService)
+	appService := appServiceImpl.NewAppService(appRepo, projectRepo, deploymentService)
 	appHandler := appHandlerAdapter.NewAppHandler(appService)
 
 	gitService := git.NewGitService()
 
 	buildService := buildServiceImpl.NewReleaseService(buildRepo, appRepo, cnbBuilder, deploymentService, gitService)
 	buildHandler := buildHandlerAdapter.NewBuildHandler(buildService)
-
-	// Project
-	projectRepo, err := projectRepoAdapter.NewSQLiteRepository(db)
-	if err != nil {
-		log.Fatal("Failed to initialize project repository:", err)
-	}
-	projectService := projectServiceImpl.NewProjectService(projectRepo)
-	projectHandler := projectHandlerAdapter.NewProjectHandler(projectService)
 
 	// Routing
 	traefikManager := proxyAdapter.NewTraefikManager(traefikConfigDir, baseDomain)

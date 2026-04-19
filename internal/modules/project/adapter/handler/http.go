@@ -179,6 +179,7 @@ func (h *ProjectHandler) UpdateProject(c *gin.Context) {
 // @Produce json
 // @Param projectID path string true "Project ID"
 // @Success 200 {object} MessageResponse
+// @Failure 409 {object} ErrorResponse
 // @Failure 404 {object} ErrorResponse
 // @Failure 500 {object} ErrorResponse
 // @Router /api/v1/projects/{projectID} [delete]
@@ -189,6 +190,10 @@ func (h *ProjectHandler) DeleteProject(c *gin.Context) {
 	if err != nil {
 		if errors.Is(err, domain.ErrProjectNotFound) {
 			c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+			return
+		}
+		if errors.Is(err, domain.ErrProjectHasApps) {
+			c.JSON(http.StatusConflict, gin.H{"error": err.Error()})
 			return
 		}
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})

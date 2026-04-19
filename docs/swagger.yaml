@@ -12,6 +12,8 @@ definitions:
         type: object
       port:
         type: integer
+      project_id:
+        type: string
       replicas:
         type: integer
       repo_url:
@@ -100,6 +102,11 @@ definitions:
   github_com_huyvnnb_acendio_internal_modules_app_adapter_handler.ErrorResponse:
     properties:
       error:
+        type: string
+    type: object
+  github_com_huyvnnb_acendio_internal_modules_app_adapter_handler.MessageResponse:
+    properties:
+      message:
         type: string
     type: object
   github_com_huyvnnb_acendio_internal_modules_build_adapter_handler.ErrorResponse:
@@ -249,12 +256,15 @@ definitions:
         type: string
       port:
         type: integer
+      project_id:
+        type: string
       replicas:
         type: integer
       repo_url:
         type: string
     required:
     - name
+    - project_id
     - repo_url
     type: object
   ports.UpdateSpecReq:
@@ -283,6 +293,11 @@ paths:
   /api/v1/apps:
     get:
       parameters:
+      - description: Project ID
+        in: query
+        name: project_id
+        required: true
+        type: string
       - default: 1
         description: Page number
         in: query
@@ -291,7 +306,7 @@ paths:
       - default: 10
         description: Page size
         in: query
-        name: pageSize
+        name: page_size
         type: integer
       produces:
       - application/json
@@ -300,6 +315,10 @@ paths:
           description: OK
           schema:
             $ref: '#/definitions/handler.AppListResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_app_adapter_handler.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
@@ -337,11 +356,50 @@ paths:
       tags:
       - apps
   /api/v1/apps/{id}:
+    delete:
+      parameters:
+      - description: App ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Project ID
+        in: query
+        name: project_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_app_adapter_handler.MessageResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_app_adapter_handler.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_app_adapter_handler.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_app_adapter_handler.ErrorResponse'
+      summary: Delete app by ID
+      tags:
+      - apps
     get:
       parameters:
       - description: App ID
         in: path
         name: id
+        required: true
+        type: string
+      - description: Project ID
+        in: query
+        name: project_id
         required: true
         type: string
       produces:
@@ -351,6 +409,10 @@ paths:
           description: OK
           schema:
             $ref: '#/definitions/domain.Application'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_app_adapter_handler.ErrorResponse'
         "404":
           description: Not Found
           schema:
@@ -369,6 +431,11 @@ paths:
         name: id
         required: true
         type: string
+      - description: Project ID
+        in: query
+        name: project_id
+        required: true
+        type: string
       - description: Update spec payload
         in: body
         name: request
@@ -384,6 +451,10 @@ paths:
             $ref: '#/definitions/domain.Application'
         "400":
           description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_app_adapter_handler.ErrorResponse'
+        "404":
+          description: Not Found
           schema:
             $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_app_adapter_handler.ErrorResponse'
         "500":
@@ -678,6 +749,10 @@ paths:
             $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_project_adapter_handler.MessageResponse'
         "404":
           description: Not Found
+          schema:
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_project_adapter_handler.ErrorResponse'
+        "409":
+          description: Conflict
           schema:
             $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_project_adapter_handler.ErrorResponse'
         "500":

@@ -9,9 +9,10 @@ import (
 )
 
 type AppModel struct {
-	ID    string `gorm:"primaryKey"`
-	Name  string `gorm:"uniqueIndex"`
-	Phase string `gorm:"index"`
+	ID        string `gorm:"primaryKey"`
+	ProjectID string `gorm:"index"`
+	Name      string `gorm:"uniqueIndex"`
+	Phase     string `gorm:"index"`
 
 	LabelsJSON []byte `gorm:"type:blob"`
 	SpecJSON   []byte `gorm:"type:blob"`
@@ -35,6 +36,7 @@ func FromDomain(app *domain.Application) (*AppModel, error) {
 
 	return &AppModel{
 		ID:         app.Metadata.ID,
+		ProjectID:  app.Spec.ProjectID,
 		Name:       app.Metadata.Name,
 		Phase:      app.Status.Phase,
 		LabelsJSON: labelsBytes,
@@ -54,6 +56,9 @@ func (m *AppModel) ToDomain() (*domain.Application, error) {
 	var spec domain.AppSpec
 	if err := json.Unmarshal(m.SpecJSON, &spec); err != nil {
 		return nil, err
+	}
+	if spec.ProjectID == "" {
+		spec.ProjectID = m.ProjectID
 	}
 
 	var status domain.AppStatus

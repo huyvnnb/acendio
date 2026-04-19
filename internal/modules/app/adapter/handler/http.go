@@ -1,12 +1,15 @@
 package handler
 
 import (
+	"errors"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 	"github.com/huyvnnb/acendio/internal/modules/app/domain"
 	"github.com/huyvnnb/acendio/internal/modules/app/ports"
+	projectDomain "github.com/huyvnnb/acendio/internal/modules/project/domain"
 )
 
 type AppHandler struct {
@@ -26,6 +29,10 @@ type AppListMeta struct {
 type AppListResponse struct {
 	Items []*domain.Application `json:"items"`
 	Meta  AppListMeta           `json:"meta"`
+}
+
+type MessageResponse struct {
+	Message string `json:"message"`
 }
 
 func NewAppHandler(service ports.AppService) *AppHandler {
@@ -52,6 +59,14 @@ func (h *AppHandler) CreateApp(c *gin.Context) {
 
 	app, err := h.service.CreateApp(c.Request.Context(), req)
 	if err != nil {
+		if errors.Is(err, projectDomain.ErrProjectNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+			return
+		}
+		if strings.Contains(err.Error(), "required") {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
@@ -64,12 +79,20 @@ func (h *AppHandler) CreateApp(c *gin.Context) {
 // @Tags apps
 // @Produce json
 // @Param id path string true "App ID"
+// @Param project_id query string true "Project ID"
 // @Success 200 {object} domain.Application
+// @Failure 400 {object} ErrorResponse
 // @Failure 404 {object} ErrorResponse
 // @Router /api/v1/apps/{id} [get]
 func (h *AppHandler) GetApp(c *gin.Context) {
+	projectID := strings.TrimSpace(c.Query("project_id"))
+	if projectID == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "project_id is required"})
+		return
+	}
+
 	id := c.Param("id")
-	app, err := h.service.GetAppByID(c.Request.Context(), id)
+	app, err := h.service.GetAppByID(c.Request.Context(), projectID, id)
 	if err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "App not found"})
 		return
@@ -81,14 +104,22 @@ func (h *AppHandler) GetApp(c *gin.Context) {
 // @Summary List apps
 // @Tags apps
 // @Produce json
+// @Param project_id query string true "Project ID"
 // @Param page query int false "Page number" default(1)
-// @Param pageSize query int false "Page size" default(10)
+// @Param page_size query int false "Page size" default(10)
 // @Success 200 {object} AppListResponse
+// @Failure 400 {object} ErrorResponse
 // @Failure 500 {object} ErrorResponse
 // @Router /api/v1/apps [get]
 func (h *AppHandler) ListApps(c *gin.Context) {
+	projectID := strings.TrimSpace(c.Query("project_id"))
+	if projectID == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "project_id is required"})
+		return
+	}
+
 	pageStr := c.DefaultQuery("page", "1")
-	pageSizeStr := c.DefaultQuery("pageSize", "10")
+	pageSizeStr := c.DefaultQuery("page_size", c.DefaultQuery("pageSize", "10"))
 
 	page, err := strconv.Atoi(pageStr)
 	if err != nil || page <= 0 {
@@ -104,7 +135,7 @@ func (h *AppHandler) ListApps(c *gin.Context) {
 		pageSize = 100
 	}
 
-	apps, total, err := h.service.ListApps(c.Request.Context(), page, pageSize)
+	apps, total, err := h.service.ListApps(c.Request.Context(), projectID, page, pageSize)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -126,12 +157,20 @@ func (h *AppHandler) ListApps(c *gin.Context) {
 // @Accept json
 // @Produce json
 // @Param id path string true "App ID"
+// @Param project_id query string true "Project ID"
 // @Param request body ports.UpdateSpecReq true "Update spec payload"
 // @Success 200 {object} domain.Application
 // @Failure 400 {object} ErrorResponse
+// @Failure 404 {object} ErrorResponse
 // @Failure 500 {object} ErrorResponse
 // @Router /api/v1/apps/{id}/spec [patch]
 func (h *AppHandler) UpdateSpec(c *gin.Context) {
+	projectID := strings.TrimSpace(c.Query("project_id"))
+	if projectID == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "project_id is required"})
+		return
+	}
+
 	id := c.Param("id")
 	var req ports.UpdateSpecReq
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -139,11 +178,42 @@ func (h *AppHandler) UpdateSpec(c *gin.Context) {
 		return
 	}
 
-	app, err := h.service.UpdateAppSpec(c.Request.Context(), id, req)
+	app, err := h.service.UpdateAppSpec(c.Request.Context(), projectID, id, req)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
 		return
 	}
 
 	c.JSON(http.StatusOK, app)
+}
+
+// DeleteApp godoc
+// @Summary Delete app by ID
+// @Tags apps
+// @Produce json
+// @Param id path string true "App ID"
+// @Param project_id query string true "Project ID"
+// @Success 200 {object} MessageResponse
+// @Failure 400 {object} ErrorResponse
+// @Failure 404 {object} ErrorResponse
+// @Failure 500 {object} ErrorResponse
+// @Router /api/v1/apps/{id} [delete]
+func (h *AppHandler) DeleteApp(c *gin.Context) {
+	projectID := strings.TrimSpace(c.Query("project_id"))
+	if projectID == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "project_id is required"})
+		return
+	}
+
+	id := c.Param("id")
+	if err := h.service.DeleteApp(c.Request.Context(), projectID, id); err != nil {
+		if errors.Is(err, domain.ErrAppNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	c.JSON(http.StatusOK, MessageResponse{Message: "app deleted"})
 }

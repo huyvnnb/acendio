@@ -1,6 +1,7 @@
 package domain
 
 type AppSpec struct {
+	ProjectID    string            `json:"project_id"`
 	RepoURL      string            `json:"repo_url"`
 	Branch       string            `json:"branch"`
 	TargetCommit string            `json:"target_commit"`

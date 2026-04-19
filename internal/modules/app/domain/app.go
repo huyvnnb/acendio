@@ -11,11 +11,12 @@ import (
 
 type Application struct {
 	Metadata domain.ObjectMeta `json:"metadata"`
-	Spec     AppSpec `json:"spec"`
-	Status   AppStatus `json:"status"`
+	Spec     AppSpec           `json:"spec"`
+	Status   AppStatus         `json:"status"`
 }
 
 type CreateAppParams struct {
+	ProjectID   string
 	Name        string
 	RepoURL     string
 	Branch      string // "main"
@@ -35,6 +36,10 @@ type UpdateAppParams struct {
 }
 
 func NewApplication(params CreateAppParams) (*Application, error) {
+	if strings.TrimSpace(params.ProjectID) == "" {
+		return nil, errors.New("project ID is required")
+	}
+
 	if strings.TrimSpace(params.Name) == "" {
 		return nil, errors.New("application name cannot be empty")
 	}
@@ -78,6 +83,7 @@ func NewApplication(params CreateAppParams) (*Application, error) {
 			Labels:    make(map[string]string),
 		},
 		Spec: AppSpec{
+			ProjectID:   params.ProjectID,
 			RepoURL:     params.RepoURL,
 			Branch:      branch,
 			BuildMethod: buildMethod,

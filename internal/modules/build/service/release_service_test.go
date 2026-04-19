@@ -54,9 +54,14 @@ func (m *MockAppRepo) Save(ctx context.Context, app *appDomain.Application) erro
 	return m.Called(ctx, app).Error(0)
 }
 
-func (m *MockAppRepo) FindAll(ctx context.Context, page, pageSize int) ([]*appDomain.Application, int64, error) {
-	args := m.Called(ctx, page, pageSize)
+func (m *MockAppRepo) FindAll(ctx context.Context, projectID string, page, pageSize int) ([]*appDomain.Application, int64, error) {
+	args := m.Called(ctx, projectID, page, pageSize)
 	return args.Get(0).([]*appDomain.Application), args.Get(1).(int64), args.Error(2)
+}
+
+func (m *MockAppRepo) CountByProjectID(ctx context.Context, projectID string) (int64, error) {
+	args := m.Called(ctx, projectID)
+	return args.Get(0).(int64), args.Error(1)
 }
 
 func (m *MockAppRepo) Delete(ctx context.Context, id string) error {
@@ -98,6 +103,10 @@ func TestCreateRelease(t *testing.T) {
 	t.Run("should increment version and save new release", func(t *testing.T) {
 		appID := "test-app"
 		req := ports.CreateReleaseReq{GitCommit: "abc"}
+
+		appRepo.On("FindByID", mock.Anything, appID).Return(&appDomain.Application{
+			Metadata: projDomain.ObjectMeta{ID: appID},
+		}, nil)
 
 		// Giả lập đã có bản release version 1
 		existingRel := &domain.Release{Version: 1}
