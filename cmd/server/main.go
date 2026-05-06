@@ -26,7 +26,13 @@ import (
 	buildRepoAdapter "github.com/huyvnnb/acendio/internal/modules/build/adapter/repository"
 	buildServiceImpl "github.com/huyvnnb/acendio/internal/modules/build/service"
 
+	dbHandlerAdapter "github.com/huyvnnb/acendio/internal/modules/database/adapter/http"
+	dbRepoAdapter "github.com/huyvnnb/acendio/internal/modules/database/adapter/repository"
+	dbControllerAdapter "github.com/huyvnnb/acendio/internal/modules/database/controller"
+	dbServiceImpl "github.com/huyvnnb/acendio/internal/modules/database/service"
+
 	"github.com/huyvnnb/acendio/internal/infrastructure/server"
+	dockerDriverAdapter "github.com/huyvnnb/acendio/internal/modules/database/driver/docker"
 	deployDriverAdapter "github.com/huyvnnb/acendio/internal/modules/deployment/adapter/driver/docker"
 	deployHandlerAdapter "github.com/huyvnnb/acendio/internal/modules/deployment/adapter/handler"
 	deployRepoAdapter "github.com/huyvnnb/acendio/internal/modules/deployment/adapter/repository"
@@ -118,6 +124,20 @@ func main() {
 	projectService := projectServiceImpl.NewProjectService(projectRepo, appRepo)
 	projectHandler := projectHandlerAdapter.NewProjectHandler(projectService)
 
+	// Database
+	dbRepo, err := dbRepoAdapter.NewSQLiteRepository(db)
+	if err != nil {
+		log.Fatal("Failed to initialize database repository:", err)
+	}
+	dbService := dbServiceImpl.NewDatabaseService(dbRepo)
+	dbDriver, err := dockerDriverAdapter.NewDockerDriver()
+	if err != nil {
+		log.Printf("Failed to initialize database docker driver: %v", err)
+		log.Fatal("Failed to initialize database docker driver")
+	}
+	dbReconciler := dbControllerAdapter.NewDatabaseController(dbRepo, dbDriver, 0)
+	dbHandler := dbHandlerAdapter.NewDatabaseHandler(dbService, dbReconciler)
+
 	// Build
 	buildRepo, err := buildRepoAdapter.NewSQLiteRepository(db)
 	if err != nil {
@@ -160,7 +180,7 @@ func main() {
 	routingService := routingServiceImpl.NewRoutingService(routingRepo, deploymentService, traefikManager)
 	routingHandler := routingHandlerAdapter.NewRoutingHandler(routingService)
 
-	r := server.NewRouter(appHandler, buildHandler, deploymentHandler, projectHandler, routingHandler)
+	r := server.NewRouter(appHandler, buildHandler, dbHandler, deploymentHandler, projectHandler, routingHandler)
 
 	httpServer := &http.Server{
 		Addr:              ":" + strconv.Itoa(port),

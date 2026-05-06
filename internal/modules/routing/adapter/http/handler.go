@@ -2,6 +2,7 @@ package http
 
 import (
 	"net/http"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 	"github.com/huyvnnb/acendio/internal/modules/routing/ports"
@@ -39,6 +40,11 @@ func (h *RoutingHandler) GetIngress(c *gin.Context) {
 
 	ing, err := h.service.GetIngressByApp(c.Request.Context(), appID)
 	if err != nil {
+		errMsg := strings.ToLower(err.Error())
+		if strings.Contains(errMsg, "not found") || strings.Contains(errMsg, "record not found") {
+			c.JSON(http.StatusNotFound, gin.H{"message": "No ingress configuration found for this app"})
+			return
+		}
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
@@ -77,6 +83,15 @@ func (h *RoutingHandler) ApplyIngress(c *gin.Context) {
 
 	err := h.service.ApplyIngress(c.Request.Context(), appID, req)
 	if err != nil {
+		errMsg := strings.ToLower(err.Error())
+		if strings.Contains(errMsg, "target port must be specified") || strings.Contains(errMsg, "at least one domain") || strings.Contains(errMsg, "invalid") {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+		if strings.Contains(errMsg, "not found") {
+			c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+			return
+		}
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
@@ -97,6 +112,11 @@ func (h *RoutingHandler) Sync(c *gin.Context) {
 
 	err := h.service.Sync(c.Request.Context(), appID)
 	if err != nil {
+		errMsg := strings.ToLower(err.Error())
+		if strings.Contains(errMsg, "not found") || strings.Contains(errMsg, "record not found") {
+			c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+			return
+		}
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}

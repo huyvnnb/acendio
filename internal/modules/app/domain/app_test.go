@@ -22,7 +22,7 @@ func TestNewApplication(t *testing.T) {
 			},
 			wantErr: false,
 			check: func(a *domain.Application) bool {
-				return a.Spec.Replicas == 1 && a.Spec.Port == 8080 && a.Status.Phase == "Pending"
+				return a.ProjectID == "project-1" && a.Spec.Replicas == 1 && a.Spec.Port == 8080 && a.Status.Phase == "Pending"
 			},
 		},
 		{

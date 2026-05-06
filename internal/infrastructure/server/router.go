@@ -6,6 +6,7 @@ import (
 	"github.com/gin-gonic/gin"
 	appHttp "github.com/huyvnnb/acendio/internal/modules/app/adapter/handler"
 	buildHttp "github.com/huyvnnb/acendio/internal/modules/build/adapter/handler"
+	dbHttp "github.com/huyvnnb/acendio/internal/modules/database/adapter/http"
 	deployHttp "github.com/huyvnnb/acendio/internal/modules/deployment/adapter/handler"
 	projectHttp "github.com/huyvnnb/acendio/internal/modules/project/adapter/handler"
 	routingHttp "github.com/huyvnnb/acendio/internal/modules/routing/adapter/http"
@@ -16,6 +17,7 @@ import (
 func NewRouter(
 	appH *appHttp.AppHandler,
 	buildH *buildHttp.BuildHandler,
+	dbH *dbHttp.DatabaseHandler,
 	deployH *deployHttp.DeploymentHandler,
 	projectH *projectHttp.ProjectHandler,
 	routingH *routingHttp.RoutingHandler,
@@ -38,6 +40,7 @@ func NewRouter(
 	// Gọi hàm đăng ký route của từng module
 	appHttp.RegisterAppRoutes(v1, appH)
 	buildHttp.RegisterBuildRoutes(v1, buildH)
+	dbHttp.RegisterDatabaseRoutes(v1, dbH)
 	deployHttp.RegisterDeployRoutes(v1, deployH)
 	projectHttp.RegisterProjectRoutes(v1, projectH)
 	routingHttp.RegisterRoutingRoutes(v1, routingH)

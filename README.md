@@ -59,7 +59,7 @@ acendio/
 │   │   │   ├── ports/
 │   │   │   │   ├── repository.go
 │   │   │   │   ├── service.go
-│   │   │   │   └── provisioner.go      # interface provision DB
+│   │   │   │   └── driver.go      # interface provision DB
 │   │   │   ├── service/
 │   │   │   │   └── database_service.go
 │   │   │   └── adapter/

@@ -3,6 +3,7 @@ package handler
 import (
 	"log"
 	"net/http"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 	"github.com/huyvnnb/acendio/internal/modules/build/ports"
@@ -49,7 +50,15 @@ func (h *BuildHandler) CreateBuild(c *gin.Context) {
 
 	release, err := h.service.CreateRelease(c.Request.Context(), appID, req)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Cannot init build: " + err.Error()})
+		errMsg := strings.ToLower(err.Error())
+		switch {
+		case strings.Contains(errMsg, "not found"):
+			c.JSON(http.StatusNotFound, gin.H{"error": "Cannot init build: " + err.Error()})
+		case strings.Contains(errMsg, "required"), strings.Contains(errMsg, "invalid"):
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Cannot init build: " + err.Error()})
+		default:
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Cannot init build: " + err.Error()})
+		}
 		return
 	}
 
@@ -69,7 +78,12 @@ func (h *BuildHandler) GetBuild(c *gin.Context) {
 
 	release, err := h.service.GetRelease(c.Request.Context(), releaseID)
 	if err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "Release not found"})
+		errMsg := strings.ToLower(err.Error())
+		if strings.Contains(errMsg, "not found") {
+			c.JSON(http.StatusNotFound, gin.H{"error": "Release not found"})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
 
@@ -89,7 +103,12 @@ func (h *BuildHandler) GetLatest(c *gin.Context) {
 
 	release, err := h.service.GetLatestRelease(c.Request.Context(), appID)
 	if err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "No release found for this app"})
+		errMsg := strings.ToLower(err.Error())
+		if strings.Contains(errMsg, "no releases found") || strings.Contains(errMsg, "not found") {
+			c.JSON(http.StatusNotFound, gin.H{"error": "No release found for this app"})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
 

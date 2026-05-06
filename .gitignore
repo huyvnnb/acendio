@@ -43,3 +43,7 @@ bin/
 
 # Traefik
 traefik-configs/
+
+# Logs
+*.log
+logs/

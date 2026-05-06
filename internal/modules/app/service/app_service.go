@@ -78,7 +78,7 @@ func (s *appServiceImpl) GetAppByID(ctx context.Context, projectID string, appID
 	if app == nil {
 		return nil, domain.ErrAppNotFound
 	}
-	if app.Spec.ProjectID != projectID {
+	if app.ProjectID != projectID {
 		return nil, domain.ErrAppNotFound
 	}
 
@@ -109,7 +109,7 @@ func (s *appServiceImpl) UpdateAppStatus(ctx context.Context, projectID string, 
 	if app == nil {
 		return domain.ErrAppNotFound
 	}
-	if app.Spec.ProjectID != projectID {
+	if app.ProjectID != projectID {
 		return domain.ErrAppNotFound
 	}
 
@@ -128,7 +128,7 @@ func (s *appServiceImpl) UpdateAppSpec(ctx context.Context, projectID string, ap
 	if app == nil {
 		return nil, domain.ErrAppNotFound
 	}
-	if app.Spec.ProjectID != projectID {
+	if app.ProjectID != projectID {
 		return nil, domain.ErrAppNotFound
 	}
 
@@ -161,7 +161,7 @@ func (s *appServiceImpl) DeleteApp(ctx context.Context, projectID string, appID 
 	if app == nil {
 		return domain.ErrAppNotFound
 	}
-	if app.Spec.ProjectID != projectID {
+	if app.ProjectID != projectID {
 		return domain.ErrAppNotFound
 	}
 

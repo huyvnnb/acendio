@@ -12,8 +12,6 @@ definitions:
         type: object
       port:
         type: integer
-      project_id:
-        type: string
       replicas:
         type: integer
       repo_url:
@@ -38,10 +36,99 @@ definitions:
     properties:
       metadata:
         $ref: '#/definitions/domain.ObjectMeta'
+      project_id:
+        type: string
       spec:
         $ref: '#/definitions/domain.AppSpec'
       status:
         $ref: '#/definitions/domain.AppStatus'
+    type: object
+  domain.Database:
+    properties:
+      metadata:
+        $ref: '#/definitions/domain.ObjectMeta'
+      project_id:
+        type: string
+      spec:
+        $ref: '#/definitions/domain.DatabaseSpec'
+      status:
+        $ref: '#/definitions/domain.DatabaseStatus'
+    type: object
+  domain.DatabaseAuth:
+    properties:
+      password:
+        type: string
+      username:
+        type: string
+    type: object
+  domain.DatabasePhase:
+    enum:
+    - Pending
+    - Provisioning
+    - Running
+    - Deleting
+    - Failed
+    type: string
+    x-enum-varnames:
+    - DatabasePending
+    - DatabaseProvisioning
+    - DatabaseRunning
+    - DatabaseDeleting
+    - DatabaseFailed
+  domain.DatabaseSpec:
+    properties:
+      engine:
+        allOf:
+        - $ref: '#/definitions/domain.DatabaseType'
+        description: '"postgres", "mysql"'
+      external:
+        $ref: '#/definitions/domain.ExternalConfig'
+      managed:
+        $ref: '#/definitions/domain.ManagedConfig'
+      version:
+        description: '"13", "8"'
+        type: string
+    type: object
+  domain.DatabaseStatus:
+    properties:
+      endpoint:
+        type: string
+      internal_ip:
+        type: string
+      message:
+        type: string
+      phase:
+        $ref: '#/definitions/domain.DatabasePhase'
+    type: object
+  domain.DatabaseType:
+    enum:
+    - postgres
+    - mysql
+    - redis
+    type: string
+    x-enum-varnames:
+    - Postgres
+    - MySQL
+    - Redis
+  domain.ExternalConfig:
+    properties:
+      auth:
+        $ref: '#/definitions/domain.DatabaseAuth'
+      host:
+        type: string
+      port:
+        type: integer
+    type: object
+  domain.ManagedConfig:
+    properties:
+      auth:
+        $ref: '#/definitions/domain.DatabaseAuth'
+      database_name:
+        type: string
+      resources:
+        $ref: '#/definitions/domain.ResourceLimits'
+      storage_size:
+        type: integer
     type: object
   domain.ObjectMeta:
     properties:
@@ -96,6 +183,15 @@ definitions:
         - $ref: '#/definitions/domain.ProjectPhase'
         description: '"Active", "Inactive", "Archived"'
     type: object
+  domain.ResourceLimits:
+    properties:
+      cpu:
+        description: '"0.5" core'
+        type: integer
+      memory:
+        description: '"512Mi"'
+        type: integer
+    type: object
   gin.H:
     additionalProperties: {}
     type: object
@@ -114,6 +210,16 @@ definitions:
       error:
         type: string
     type: object
+  github_com_huyvnnb_acendio_internal_modules_database_adapter_http.ErrorResponse:
+    properties:
+      error:
+        type: string
+    type: object
+  github_com_huyvnnb_acendio_internal_modules_database_adapter_http.MessageResponse:
+    properties:
+      message:
+        type: string
+    type: object
   github_com_huyvnnb_acendio_internal_modules_deployment_adapter_handler.ErrorResponse:
     properties:
       error:
@@ -130,6 +236,16 @@ definitions:
         type: string
     type: object
   github_com_huyvnnb_acendio_internal_modules_project_adapter_handler.MessageResponse:
+    properties:
+      message:
+        type: string
+    type: object
+  github_com_huyvnnb_acendio_internal_modules_routing_adapter_http.ErrorResponse:
+    properties:
+      error:
+        type: string
+    type: object
+  github_com_huyvnnb_acendio_internal_modules_routing_adapter_http.MessageResponse:
     properties:
       message:
         type: string
@@ -232,15 +348,91 @@ definitions:
     - domains
     - target_port
     type: object
-  http.ErrorResponse:
+  http.CreateDatabaseReq:
     properties:
-      error:
+      engine:
+        $ref: '#/definitions/domain.DatabaseType'
+      external:
+        $ref: '#/definitions/http.ExternalConfigReq'
+      managed:
+        $ref: '#/definitions/http.ManagedConfigReq'
+      name:
+        type: string
+      project_id:
+        type: string
+      version:
+        type: string
+    required:
+    - engine
+    - name
+    - project_id
+    - version
+    type: object
+  http.DatabaseListResponse:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/domain.Database'
+        type: array
+    type: object
+  http.ExternalConfigReq:
+    properties:
+      host:
+        type: string
+      password:
+        type: string
+      port:
+        type: integer
+      username:
         type: string
     type: object
-  http.MessageResponse:
+  http.ManagedConfigReq:
     properties:
-      message:
+      cpu:
+        type: integer
+      database_name:
         type: string
+      memory:
+        type: integer
+      password:
+        type: string
+      storage_size:
+        type: integer
+      username:
+        type: string
+    type: object
+  http.UpdateDatabaseReq:
+    properties:
+      engine:
+        $ref: '#/definitions/domain.DatabaseType'
+      external:
+        $ref: '#/definitions/http.UpdateExternalReq'
+      managed:
+        $ref: '#/definitions/http.UpdateManagedReq'
+      version:
+        type: string
+    type: object
+  http.UpdateExternalReq:
+    properties:
+      host:
+        type: string
+      password:
+        type: string
+      port:
+        type: integer
+      username:
+        type: string
+    type: object
+  http.UpdateManagedReq:
+    properties:
+      cpu:
+        type: integer
+      memory:
+        type: integer
+      password:
+        type: string
+      storage_size:
+        type: integer
     type: object
   ports.CreateAppReq:
     properties:
@@ -464,6 +656,191 @@ paths:
       summary: Update app spec
       tags:
       - apps
+  /api/v1/databases:
+    get:
+      parameters:
+      - description: Project ID
+        in: query
+        name: project_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/http.DatabaseListResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_database_adapter_http.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_database_adapter_http.ErrorResponse'
+      summary: List databases by project
+      tags:
+      - databases
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Create database payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/http.CreateDatabaseReq'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/domain.Database'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_database_adapter_http.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_database_adapter_http.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_database_adapter_http.ErrorResponse'
+      summary: Create database
+      tags:
+      - databases
+  /api/v1/databases/{id}:
+    delete:
+      parameters:
+      - description: Database ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Project ID
+        in: query
+        name: project_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_database_adapter_http.MessageResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_database_adapter_http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_database_adapter_http.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_database_adapter_http.ErrorResponse'
+      summary: Delete database
+      tags:
+      - databases
+    get:
+      parameters:
+      - description: Database ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Project ID
+        in: query
+        name: project_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/domain.Database'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_database_adapter_http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_database_adapter_http.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_database_adapter_http.ErrorResponse'
+      summary: Get database by ID
+      tags:
+      - databases
+    patch:
+      consumes:
+      - application/json
+      parameters:
+      - description: Database ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Project ID
+        in: query
+        name: project_id
+        required: true
+        type: string
+      - description: Update database payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/http.UpdateDatabaseReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_database_adapter_http.MessageResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_database_adapter_http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_database_adapter_http.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_database_adapter_http.ErrorResponse'
+      summary: Update database
+      tags:
+      - databases
+  /api/v1/databases/reconcile:
+    post:
+      produces:
+      - application/json
+      responses:
+        "202":
+          description: Accepted
+          schema:
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_database_adapter_http.MessageResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_database_adapter_http.ErrorResponse'
+      summary: Trigger database reconcile manually
+      tags:
+      - databases
   /api/v1/deploy/{appID}/reconcile:
     post:
       parameters:
@@ -584,11 +961,11 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/http.MessageResponse'
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_routing_adapter_http.MessageResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/http.ErrorResponse'
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_routing_adapter_http.ErrorResponse'
       summary: Delete ingress configuration
       tags:
       - ingress
@@ -609,11 +986,11 @@ paths:
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/http.MessageResponse'
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_routing_adapter_http.MessageResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/http.ErrorResponse'
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_routing_adapter_http.ErrorResponse'
       summary: Get ingress configuration for app
       tags:
       - ingress
@@ -638,15 +1015,15 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/http.MessageResponse'
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_routing_adapter_http.MessageResponse'
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/http.ErrorResponse'
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_routing_adapter_http.ErrorResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/http.ErrorResponse'
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_routing_adapter_http.ErrorResponse'
       summary: Apply ingress configuration
       tags:
       - ingress
@@ -664,11 +1041,11 @@ paths:
         "200":
           description: OK
           schema:
-            $ref: '#/definitions/http.MessageResponse'
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_routing_adapter_http.MessageResponse'
         "500":
           description: Internal Server Error
           schema:
-            $ref: '#/definitions/http.ErrorResponse'
+            $ref: '#/definitions/github_com_huyvnnb_acendio_internal_modules_routing_adapter_http.ErrorResponse'
       summary: Sync ingress runtime routing
       tags:
       - ingress

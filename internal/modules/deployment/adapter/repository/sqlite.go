@@ -75,3 +75,4 @@ func NewSQLiteRepository(db *gorm.DB) (ports.WorkloadRepository, error) {
 	}
 	return &sqliteRepo{db: db}, nil
 }
+ 

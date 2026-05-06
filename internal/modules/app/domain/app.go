@@ -10,9 +10,10 @@ import (
 )
 
 type Application struct {
-	Metadata domain.ObjectMeta `json:"metadata"`
-	Spec     AppSpec           `json:"spec"`
-	Status   AppStatus         `json:"status"`
+	Metadata  domain.ObjectMeta `json:"metadata"`
+	ProjectID string            `json:"project_id"`
+	Spec      AppSpec           `json:"spec"`
+	Status    AppStatus         `json:"status"`
 }
 
 type CreateAppParams struct {
@@ -82,8 +83,8 @@ func NewApplication(params CreateAppParams) (*Application, error) {
 			UpdatedAt: now,
 			Labels:    make(map[string]string),
 		},
+		ProjectID: params.ProjectID,
 		Spec: AppSpec{
-			ProjectID:   params.ProjectID,
 			RepoURL:     params.RepoURL,
 			Branch:      branch,
 			BuildMethod: buildMethod,

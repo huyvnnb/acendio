@@ -46,7 +46,15 @@ func (h *DeploymentHandler) Apply(c *gin.Context) {
 
 	err := h.service.ApplyDeployment(c.Request.Context(), httpReq.AppID, httpReq.ReleaseID)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		errMsg := strings.ToLower(err.Error())
+		switch {
+		case strings.Contains(errMsg, "not found"), strings.Contains(errMsg, "cannot found"):
+			c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+		case strings.Contains(errMsg, "invalid"), strings.Contains(errMsg, "required"):
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		default:
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		}
 		return
 	}
 
@@ -73,6 +81,11 @@ func (h *DeploymentHandler) Scale(c *gin.Context) {
 
 	err := h.service.Scale(c.Request.Context(), req.AppID, req.Replicas)
 	if err != nil {
+		errMsg := strings.ToLower(err.Error())
+		if strings.Contains(errMsg, "not exist") || strings.Contains(errMsg, "not found") {
+			c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+			return
+		}
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
@@ -93,7 +106,12 @@ func (h *DeploymentHandler) GetStatus(c *gin.Context) {
 	appID := c.Param("appID")
 	status, err := h.service.GetStatus(c.Request.Context(), appID)
 	if err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "Workload status not found"})
+		errMsg := strings.ToLower(err.Error())
+		if strings.Contains(errMsg, "not found") || strings.Contains(errMsg, "record not found") {
+			c.JSON(http.StatusNotFound, gin.H{"error": "Workload status not found"})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
 

@@ -106,6 +106,9 @@ func TestCreateRelease(t *testing.T) {
 
 		appRepo.On("FindByID", mock.Anything, appID).Return(&appDomain.Application{
 			Metadata: projDomain.ObjectMeta{ID: appID},
+			Spec: appDomain.AppSpec{
+				RepoURL: "https://github.com/example/repo.git",
+			},
 		}, nil)
 
 		// Giả lập đã có bản release version 1
@@ -116,6 +119,11 @@ func TestCreateRelease(t *testing.T) {
 		repo.On("Save", mock.Anything, mock.MatchedBy(func(r *domain.Release) bool {
 			return r.Version == 2 && r.AppID == appID
 		})).Return(nil)
+
+		// processBuild runs in a goroutine inside CreateRelease; mock these calls to avoid panic.
+		repo.On("Save", mock.Anything, mock.Anything).Return(nil)
+		git.On("Clone", mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			Return(errors.New("clone failed in test"))
 
 		// Thực thi
 		rel, err := svc.CreateRelease(context.Background(), appID, req)

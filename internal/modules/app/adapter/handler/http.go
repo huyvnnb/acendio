@@ -94,7 +94,11 @@ func (h *AppHandler) GetApp(c *gin.Context) {
 	id := c.Param("id")
 	app, err := h.service.GetAppByID(c.Request.Context(), projectID, id)
 	if err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "App not found"})
+		if errors.Is(err, domain.ErrAppNotFound) || errors.Is(err, projectDomain.ErrProjectNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{"error": "App not found"})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
 	c.JSON(http.StatusOK, app)
@@ -137,6 +141,14 @@ func (h *AppHandler) ListApps(c *gin.Context) {
 
 	apps, total, err := h.service.ListApps(c.Request.Context(), projectID, page, pageSize)
 	if err != nil {
+		if errors.Is(err, projectDomain.ErrProjectNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+			return
+		}
+		if strings.Contains(err.Error(), "required") || strings.Contains(err.Error(), "invalid") {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
@@ -180,7 +192,15 @@ func (h *AppHandler) UpdateSpec(c *gin.Context) {
 
 	app, err := h.service.UpdateAppSpec(c.Request.Context(), projectID, id, req)
 	if err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+		if errors.Is(err, domain.ErrAppNotFound) || errors.Is(err, projectDomain.ErrProjectNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+			return
+		}
+		if strings.Contains(err.Error(), "required") || strings.Contains(err.Error(), "invalid") {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
 
@@ -207,7 +227,7 @@ func (h *AppHandler) DeleteApp(c *gin.Context) {
 
 	id := c.Param("id")
 	if err := h.service.DeleteApp(c.Request.Context(), projectID, id); err != nil {
-		if errors.Is(err, domain.ErrAppNotFound) {
+		if errors.Is(err, domain.ErrAppNotFound) || errors.Is(err, projectDomain.ErrProjectNotFound) {
 			c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
 			return
 		}

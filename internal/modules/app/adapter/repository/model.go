@@ -36,7 +36,7 @@ func FromDomain(app *domain.Application) (*AppModel, error) {
 
 	return &AppModel{
 		ID:         app.Metadata.ID,
-		ProjectID:  app.Spec.ProjectID,
+		ProjectID:  app.ProjectID,
 		Name:       app.Metadata.Name,
 		Phase:      app.Status.Phase,
 		LabelsJSON: labelsBytes,
@@ -57,9 +57,6 @@ func (m *AppModel) ToDomain() (*domain.Application, error) {
 	if err := json.Unmarshal(m.SpecJSON, &spec); err != nil {
 		return nil, err
 	}
-	if spec.ProjectID == "" {
-		spec.ProjectID = m.ProjectID
-	}
 
 	var status domain.AppStatus
 	if err := json.Unmarshal(m.StatusJSON, &status); err != nil {
@@ -75,7 +72,8 @@ func (m *AppModel) ToDomain() (*domain.Application, error) {
 			CreatedAt: m.CreatedAt,
 			UpdatedAt: m.UpdatedAt,
 		},
-		Spec:   spec,
-		Status: status,
+		ProjectID: m.ProjectID,
+		Spec:      spec,
+		Status:    status,
 	}, nil
 }

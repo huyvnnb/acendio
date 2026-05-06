@@ -50,7 +50,7 @@ func TestNewRelease(t *testing.T) {
 		rel, err := domain.NewRelease(params)
 
 		assert.NoError(t, err)
-		assert.Equal(t, "cnb", rel.Spec.Builder)
+		assert.Equal(t, "gcr.io/buildpacks/builder:latest", rel.Spec.Builder)
 	})
 }
 

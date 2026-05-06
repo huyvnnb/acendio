@@ -277,6 +277,287 @@ const docTemplate = `{
                 }
             }
         },
+        "/api/v1/databases": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "databases"
+                ],
+                "summary": "List databases by project",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Project ID",
+                        "name": "project_id",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/http.DatabaseListResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_huyvnnb_acendio_internal_modules_database_adapter_http.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_huyvnnb_acendio_internal_modules_database_adapter_http.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "databases"
+                ],
+                "summary": "Create database",
+                "parameters": [
+                    {
+                        "description": "Create database payload",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/http.CreateDatabaseReq"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "$ref": "#/definitions/domain.Database"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_huyvnnb_acendio_internal_modules_database_adapter_http.ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_huyvnnb_acendio_internal_modules_database_adapter_http.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_huyvnnb_acendio_internal_modules_database_adapter_http.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/databases/reconcile": {
+            "post": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "databases"
+                ],
+                "summary": "Trigger database reconcile manually",
+                "responses": {
+                    "202": {
+                        "description": "Accepted",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_huyvnnb_acendio_internal_modules_database_adapter_http.MessageResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_huyvnnb_acendio_internal_modules_database_adapter_http.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/api/v1/databases/{id}": {
+            "get": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "databases"
+                ],
+                "summary": "Get database by ID",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Database ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Project ID",
+                        "name": "project_id",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/domain.Database"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_huyvnnb_acendio_internal_modules_database_adapter_http.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_huyvnnb_acendio_internal_modules_database_adapter_http.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_huyvnnb_acendio_internal_modules_database_adapter_http.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "databases"
+                ],
+                "summary": "Delete database",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Database ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Project ID",
+                        "name": "project_id",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_huyvnnb_acendio_internal_modules_database_adapter_http.MessageResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_huyvnnb_acendio_internal_modules_database_adapter_http.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_huyvnnb_acendio_internal_modules_database_adapter_http.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_huyvnnb_acendio_internal_modules_database_adapter_http.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "databases"
+                ],
+                "summary": "Update database",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Database ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Project ID",
+                        "name": "project_id",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "description": "Update database payload",
+                        "name": "request",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/http.UpdateDatabaseReq"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_huyvnnb_acendio_internal_modules_database_adapter_http.MessageResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_huyvnnb_acendio_internal_modules_database_adapter_http.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_huyvnnb_acendio_internal_modules_database_adapter_http.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Internal Server Error",
+                        "schema": {
+                            "$ref": "#/definitions/github_com_huyvnnb_acendio_internal_modules_database_adapter_http.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/api/v1/deploy/apply": {
             "post": {
                 "consumes": [
@@ -469,13 +750,13 @@ const docTemplate = `{
                     "404": {
                         "description": "Not Found",
                         "schema": {
-                            "$ref": "#/definitions/http.MessageResponse"
+                            "$ref": "#/definitions/github_com_huyvnnb_acendio_internal_modules_routing_adapter_http.MessageResponse"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorResponse"
+                            "$ref": "#/definitions/github_com_huyvnnb_acendio_internal_modules_routing_adapter_http.ErrorResponse"
                         }
                     }
                 }
@@ -513,19 +794,19 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/http.MessageResponse"
+                            "$ref": "#/definitions/github_com_huyvnnb_acendio_internal_modules_routing_adapter_http.MessageResponse"
                         }
                     },
                     "400": {
                         "description": "Bad Request",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorResponse"
+                            "$ref": "#/definitions/github_com_huyvnnb_acendio_internal_modules_routing_adapter_http.ErrorResponse"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorResponse"
+                            "$ref": "#/definitions/github_com_huyvnnb_acendio_internal_modules_routing_adapter_http.ErrorResponse"
                         }
                     }
                 }
@@ -551,13 +832,13 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/http.MessageResponse"
+                            "$ref": "#/definitions/github_com_huyvnnb_acendio_internal_modules_routing_adapter_http.MessageResponse"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorResponse"
+                            "$ref": "#/definitions/github_com_huyvnnb_acendio_internal_modules_routing_adapter_http.ErrorResponse"
                         }
                     }
                 }
@@ -585,13 +866,13 @@ const docTemplate = `{
                     "200": {
                         "description": "OK",
                         "schema": {
-                            "$ref": "#/definitions/http.MessageResponse"
+                            "$ref": "#/definitions/github_com_huyvnnb_acendio_internal_modules_routing_adapter_http.MessageResponse"
                         }
                     },
                     "500": {
                         "description": "Internal Server Error",
                         "schema": {
-                            "$ref": "#/definitions/http.ErrorResponse"
+                            "$ref": "#/definitions/github_com_huyvnnb_acendio_internal_modules_routing_adapter_http.ErrorResponse"
                         }
                     }
                 }
@@ -975,9 +1256,6 @@ const docTemplate = `{
                 "port": {
                     "type": "integer"
                 },
-                "project_id": {
-                    "type": "string"
-                },
                 "replicas": {
                     "type": "integer"
                 },
@@ -1015,11 +1293,143 @@ const docTemplate = `{
                 "metadata": {
                     "$ref": "#/definitions/domain.ObjectMeta"
                 },
+                "project_id": {
+                    "type": "string"
+                },
                 "spec": {
                     "$ref": "#/definitions/domain.AppSpec"
                 },
                 "status": {
                     "$ref": "#/definitions/domain.AppStatus"
+                }
+            }
+        },
+        "domain.Database": {
+            "type": "object",
+            "properties": {
+                "metadata": {
+                    "$ref": "#/definitions/domain.ObjectMeta"
+                },
+                "project_id": {
+                    "type": "string"
+                },
+                "spec": {
+                    "$ref": "#/definitions/domain.DatabaseSpec"
+                },
+                "status": {
+                    "$ref": "#/definitions/domain.DatabaseStatus"
+                }
+            }
+        },
+        "domain.DatabaseAuth": {
+            "type": "object",
+            "properties": {
+                "password": {
+                    "type": "string"
+                },
+                "username": {
+                    "type": "string"
+                }
+            }
+        },
+        "domain.DatabasePhase": {
+            "type": "string",
+            "enum": [
+                "Pending",
+                "Provisioning",
+                "Running",
+                "Deleting",
+                "Failed"
+            ],
+            "x-enum-varnames": [
+                "DatabasePending",
+                "DatabaseProvisioning",
+                "DatabaseRunning",
+                "DatabaseDeleting",
+                "DatabaseFailed"
+            ]
+        },
+        "domain.DatabaseSpec": {
+            "type": "object",
+            "properties": {
+                "engine": {
+                    "description": "\"postgres\", \"mysql\"",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/domain.DatabaseType"
+                        }
+                    ]
+                },
+                "external": {
+                    "$ref": "#/definitions/domain.ExternalConfig"
+                },
+                "managed": {
+                    "$ref": "#/definitions/domain.ManagedConfig"
+                },
+                "version": {
+                    "description": "\"13\", \"8\"",
+                    "type": "string"
+                }
+            }
+        },
+        "domain.DatabaseStatus": {
+            "type": "object",
+            "properties": {
+                "endpoint": {
+                    "type": "string"
+                },
+                "internal_ip": {
+                    "type": "string"
+                },
+                "message": {
+                    "type": "string"
+                },
+                "phase": {
+                    "$ref": "#/definitions/domain.DatabasePhase"
+                }
+            }
+        },
+        "domain.DatabaseType": {
+            "type": "string",
+            "enum": [
+                "postgres",
+                "mysql",
+                "redis"
+            ],
+            "x-enum-varnames": [
+                "Postgres",
+                "MySQL",
+                "Redis"
+            ]
+        },
+        "domain.ExternalConfig": {
+            "type": "object",
+            "properties": {
+                "auth": {
+                    "$ref": "#/definitions/domain.DatabaseAuth"
+                },
+                "host": {
+                    "type": "string"
+                },
+                "port": {
+                    "type": "integer"
+                }
+            }
+        },
+        "domain.ManagedConfig": {
+            "type": "object",
+            "properties": {
+                "auth": {
+                    "$ref": "#/definitions/domain.DatabaseAuth"
+                },
+                "database_name": {
+                    "type": "string"
+                },
+                "resources": {
+                    "$ref": "#/definitions/domain.ResourceLimits"
+                },
+                "storage_size": {
+                    "type": "integer"
                 }
             }
         },
@@ -1103,6 +1513,19 @@ const docTemplate = `{
                 }
             }
         },
+        "domain.ResourceLimits": {
+            "type": "object",
+            "properties": {
+                "cpu": {
+                    "description": "\"0.5\" core",
+                    "type": "integer"
+                },
+                "memory": {
+                    "description": "\"512Mi\"",
+                    "type": "integer"
+                }
+            }
+        },
         "gin.H": {
             "type": "object",
             "additionalProperties": {}
@@ -1127,6 +1550,22 @@ const docTemplate = `{
             "type": "object",
             "properties": {
                 "error": {
+                    "type": "string"
+                }
+            }
+        },
+        "github_com_huyvnnb_acendio_internal_modules_database_adapter_http.ErrorResponse": {
+            "type": "object",
+            "properties": {
+                "error": {
+                    "type": "string"
+                }
+            }
+        },
+        "github_com_huyvnnb_acendio_internal_modules_database_adapter_http.MessageResponse": {
+            "type": "object",
+            "properties": {
+                "message": {
                     "type": "string"
                 }
             }
@@ -1156,6 +1595,22 @@ const docTemplate = `{
             }
         },
         "github_com_huyvnnb_acendio_internal_modules_project_adapter_handler.MessageResponse": {
+            "type": "object",
+            "properties": {
+                "message": {
+                    "type": "string"
+                }
+            }
+        },
+        "github_com_huyvnnb_acendio_internal_modules_routing_adapter_http.ErrorResponse": {
+            "type": "object",
+            "properties": {
+                "error": {
+                    "type": "string"
+                }
+            }
+        },
+        "github_com_huyvnnb_acendio_internal_modules_routing_adapter_http.MessageResponse": {
             "type": "object",
             "properties": {
                 "message": {
@@ -1313,19 +1768,134 @@ const docTemplate = `{
                 }
             }
         },
-        "http.ErrorResponse": {
+        "http.CreateDatabaseReq": {
             "type": "object",
+            "required": [
+                "engine",
+                "name",
+                "project_id",
+                "version"
+            ],
             "properties": {
-                "error": {
+                "engine": {
+                    "$ref": "#/definitions/domain.DatabaseType"
+                },
+                "external": {
+                    "$ref": "#/definitions/http.ExternalConfigReq"
+                },
+                "managed": {
+                    "$ref": "#/definitions/http.ManagedConfigReq"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "project_id": {
+                    "type": "string"
+                },
+                "version": {
                     "type": "string"
                 }
             }
         },
-        "http.MessageResponse": {
+        "http.DatabaseListResponse": {
             "type": "object",
             "properties": {
-                "message": {
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/domain.Database"
+                    }
+                }
+            }
+        },
+        "http.ExternalConfigReq": {
+            "type": "object",
+            "properties": {
+                "host": {
                     "type": "string"
+                },
+                "password": {
+                    "type": "string"
+                },
+                "port": {
+                    "type": "integer"
+                },
+                "username": {
+                    "type": "string"
+                }
+            }
+        },
+        "http.ManagedConfigReq": {
+            "type": "object",
+            "properties": {
+                "cpu": {
+                    "type": "integer"
+                },
+                "database_name": {
+                    "type": "string"
+                },
+                "memory": {
+                    "type": "integer"
+                },
+                "password": {
+                    "type": "string"
+                },
+                "storage_size": {
+                    "type": "integer"
+                },
+                "username": {
+                    "type": "string"
+                }
+            }
+        },
+        "http.UpdateDatabaseReq": {
+            "type": "object",
+            "properties": {
+                "engine": {
+                    "$ref": "#/definitions/domain.DatabaseType"
+                },
+                "external": {
+                    "$ref": "#/definitions/http.UpdateExternalReq"
+                },
+                "managed": {
+                    "$ref": "#/definitions/http.UpdateManagedReq"
+                },
+                "version": {
+                    "type": "string"
+                }
+            }
+        },
+        "http.UpdateExternalReq": {
+            "type": "object",
+            "properties": {
+                "host": {
+                    "type": "string"
+                },
+                "password": {
+                    "type": "string"
+                },
+                "port": {
+                    "type": "integer"
+                },
+                "username": {
+                    "type": "string"
+                }
+            }
+        },
+        "http.UpdateManagedReq": {
+            "type": "object",
+            "properties": {
+                "cpu": {
+                    "type": "integer"
+                },
+                "memory": {
+                    "type": "integer"
+                },
+                "password": {
+                    "type": "string"
+                },
+                "storage_size": {
+                    "type": "integer"
                 }
             }
         },
