@@ -1,164 +1,270 @@
 # Acendio
 
-Acendio là một nền tảng **PaaS (Platform-as-a-Service)** mã nguồn mở, có thể **tự vận hành (self-hosted)**.  
-Dự án hướng tới việc cung cấp trải nghiệm triển khai ứng dụng đơn giản tương tự Heroku hoặc Vercel, nhưng chạy hoàn toàn trên hạ tầng do bạn kiểm soát, tương tự Coolify.
+Acendio is an **open-source PaaS (Platform-as-a-Service)** platform with **self-hosted** capabilities.  
+The project aims to provide a simple application deployment experience similar to Heroku or Vercel, but running entirely on infrastructure you control, comparable to Coolify.
 
-## Tính năng chính
+## Key Features
 
 - **Git-to-Deployment**  
-  Kết nối repository, hệ thống tự động build và triển khai ứng dụng.
+  Connect your repository and the system automatically builds and deploys your application.
 
 - **Auto Buildpacks**  
-  Tự động phát hiện ngôn ngữ (Node.js, Go, Python, PHP, …) và đóng gói thành Docker Image mà không cần viết Dockerfile.
+  Automatically detect programming language (Node.js, Go, Python, PHP, etc.) and package as Docker Image without needing to write a Dockerfile.
 
 - **Docker Orchestration**  
-  Quản lý vòng đời container trực tiếp thông qua Docker SDK (Moby).
+  Manage container lifecycle directly through Docker SDK (Moby).
 
-- **Log Streaming**  
-  Theo dõi log build và runtime theo thời gian thực thông qua WebSocket.
+- **Real-time Log Streaming**  
+  Monitor build and runtime logs in real-time through WebSocket connections.
 
 - **Lightweight**  
-  Được viết bằng Go, tiêu thụ ít tài nguyên hệ thống.
+  Written in Go with minimal system resource consumption.
 
 - **Self-hosted**  
-  Toàn quyền kiểm soát dữ liệu và hạ tầng triển khai.
+  Full control over your data and deployment infrastructure.
 
-## Kiến trúc thư mục
+## Project Architecture
 
-Dự án tuân theo **Clean Architecture**:
+The project follows **Clean Architecture** with **Hexagonal Architecture** per module:
 
 ```
 acendio/
 ├── cmd/
 │   └── server/
-│       └── main.go                 # 🔌 Nơi lắp ghép các Module lại với nhau
+│       └── main.go                         # 🔌 Module assembly and wiring
 │
 ├── internal/
-│   ├── modules/                    # 📦 CÁC DOMAIN NGHIỆP VỤ (Tách biệt nhau)
-│   │   ├── project/                    # Domain mới: quản lý project
+│   ├── modules/                            # 📦 BUSINESS DOMAINS (Decoupled)
+│   │   │
+│   │   ├── app/                            # Domain: Application Management
+│   │   │   ├── adapter/
+│   │   │   │   ├── handler/                # HTTP handlers
+│   │   │   │   │   ├── http.go
+│   │   │   │   │   └── router.go
+│   │   │   │   └── repository/             # Database adapters
+│   │   │   │       ├── model.go
+│   │   │   │       └── sqlite.go
+│   │   │   ├── domain/                     # Business entities & rules
+│   │   │   │   ├── app.go
+│   │   │   │   └── entity.go
+│   │   │   ├── ports/                      # Interface contracts
+│   │   │   │   ├── repository.go
+│   │   │   │   └── service.go
+│   │   │   └── service/                    # Business logic
+│   │   │       └── app_service.go
+│   │   │
+│   │   ├── build/                          # Domain: Build Management (Source → Image)
+│   │   │   ├── adapter/
+│   │   │   │   ├── handler/
+│   │   │   │   ├── repository/
+│   │   │   │   ├── builder/                # CNB integration
+│   │   │   │   └── git/                    # Git repository operations
+│   │   │   ├── domain/
+│   │   │   │   ├── release.go
+│   │   │   │   └── params.go
+│   │   │   ├── ports/
+│   │   │   └── service/
+│   │   │       └── release_service.go
+│   │   │
+│   │   ├── database/                       # Domain: Database Resources & Bindings
+│   │   │   ├── adapter/
+│   │   │   │   ├── http/                   # HTTP handlers
+│   │   │   │   ├── repository/             # Database adapters
+│   │   │   │   └── driver/                 # Database provisioning (Docker)
+│   │   │   ├── domain/
+│   │   │   │   ├── database.go
+│   │   │   │   ├── params.go
+│   │   │   │   └── errors.go
+│   │   │   ├── ports/
+│   │   │   ├── service/
+│   │   │   │   └── database_service.go
+│   │   │   └── controller/                 # Reconciliation logic
+│   │   │       └── controller.go
+│   │   │
+│   │   ├── deployment/                     # Domain: Runtime (Container Management)
+│   │   │   ├── adapter/
+│   │   │   │   ├── handler/
+│   │   │   │   ├── repository/
+│   │   │   │   └── driver/
+│   │   │   ├── domain/
+│   │   │   │   ├── workload.go
+│   │   │   │   └── reconciler.go
+│   │   │   ├── ports/
+│   │   │   └── service/
+│   │   │       ├── deploy_service.go
+│   │   │       └── reconciler.go
+│   │   │
+│   │   ├── project/                        # Domain: Project Management
+│   │   │   ├── adapter/
+│   │   │   │   ├── handler/
+│   │   │   │   └── repository/
 │   │   │   ├── domain/
 │   │   │   │   ├── project.go
 │   │   │   │   └── params.go
 │   │   │   ├── ports/
-│   │   │   │   ├── repository.go
-│   │   │   │   └── service.go
-│   │   │   ├── service/
-│   │   │   │   └── project_service.go
-│   │   │   └── adapter/
-│   │   │       ├── handler/
-│   │   │       │   ├── http.go
-│   │   │       │   └── router.go
-│   │   │       └── repository/
-│   │   │           ├── model.go
-│   │   │           └── sqlite.go
+│   │   │   └── service/
+│   │   │       └── project_service.go
 │   │   │
-│   │   ├── database/                   # Domain mới: DB resource + binding
+│   │   ├── routing/                        # Domain: Traffic & Ingress
+│   │   │   ├── adapter/
+│   │   │   │   ├── http/                   # HTTP handlers
+│   │   │   │   ├── repository/
+│   │   │   │   └── traefik/                # Traefik proxy integration
 │   │   │   ├── domain/
-│   │   │   │   ├── resource.go         # byodb / managed
-│   │   │   │   └── binding.go          # app <-> db binding
+│   │   │   │   └── ingress.go
 │   │   │   ├── ports/
-│   │   │   │   ├── repository.go
-│   │   │   │   ├── service.go
-│   │   │   │   └── driver.go      # interface provision DB
-│   │   │   ├── service/
-│   │   │   │   └── database_service.go
-│   │   │   └── adapter/
-│   │   │       ├── handler/
-│   │   │       │   ├── http.go
-│   │   │       │   └── router.go
-│   │   │       ├── repository/
-│   │   │       │   ├── model.go
-│   │   │       │   └── sqlite.go
-│   │   │       └── provisioner/
-│   │   │           └── docker_postgres.go   # phase sau
+│   │   │   └── service/
+│   │   │       └── routing_service.go
 │   │   │
-│   │   ├── app/                    # 👉 Domain 1: Quản lý Ứng dụng (CRUD, Env Vars)
-│   │   │   ├── domain/             # Entity: App, EnvVar
-│   │   │   ├── ports/              # Interfaces: AppRepository, AppService
-│   │   │   ├── service/            # Logic: CreateApp, UpdateEnv
-│   │   │   └── adapter/            # Repo Impl (SQL), HTTP Handler
-│   │   │
-│   │   ├── build/                  # 👉 Domain 2: Quản lý Build (Source -> Image)
-│   │   │   ├── domain/             # Entity: BuildJob, BuildLog
-│   │   │   ├── ports/              # Interfaces: Builder (CNB/Docker), BuildRepo
-│   │   │   ├── service/            # Logic: TriggerBuild, CancelBuild
-│   │   │   └── adapter/            # CNB Adapter, Dockerfile Adapter
-│   │   │
-│   │   ├── deployment/             # 👉 Domain 3: Runtime (Container Management)
-│   │   │   ├── domain/             # Entity: Deployment, Replica
-│   │   │   ├── ports/              # Interfaces: ContainerRuntime (Docker/K8s)
-│   │   │   ├── service/            # Logic: DeployImage, Rollback, Scale
-│   │   │   └── adapter/            # Docker Client Adapter
-│   │   │
-│   │   └── routing/                # 👉 Domain 4: Traffic & Domains
-│   │       ├── domain/             # Entity: Route, Domain, Certificate
-│   │       ├── ports/              # Interfaces: ProxyConfigurator
-│   │       └── adapter/            # Traefik Adapter
+│   │   └── shared/                         # Shared utilities & types
+│   │       ├── controller/
+│   │       ├── domain/
+│   │       └── ports/
 │   │
-│   └── infrastructure/             # 🏗 HẠ TẦNG CHUNG (Dùng chung cho các module)
-│       ├── database/               # Kết nối GORM/SQLite chung
-│       ├── docker/                 # Khởi tạo Docker Client chung
-│       └── eventbus/               # (Option) Để các module giao tiếp qua Event
+│   └── infrastructure/                     # 🏗 SHARED INFRASTRUCTURE
+│       └── server/
+│           └── router.go                   # Central route registration
 │
-├── pkg/                            # 🛠 Shared Kernel (Các thứ dùng chung cấp thấp)
-│   ├── logger/
-│   └── apperrors/                  # Các lỗi chuẩn (ErrNotFound, ErrValidation)
+├── pkg/                                    # 🛠 SHARED KERNEL (Low-level utilities)
+│   └── util/
+│       └── pagination.go
 │
+├── docs/                                   # 📚 Swagger/OpenAPI documentation
+│   ├── docs.go
+│   ├── swagger.json
+│   └── swagger.yaml
+│
+├── traefik-configs/                        # Configuration files
+│
+├── docker-compose.yml                      # Docker Compose setup
+├── Dockerfile                              # Container image definition
 ├── go.mod
 └── go.sum
 ```
 
+### Architecture Principles
 
-## Công nghệ sử dụng
+Each module follows a consistent layered structure:
 
-- **Ngôn ngữ:** Go (Golang)  
-- **Container Engine:** Docker SDK (Moby)  
-- **Build Engine:** Cloud Native Buildpacks  
-- **Cơ sở dữ liệu:** SQLite (mặc định) hoặc PostgreSQL  
-- **Web Framework:** Gin Gonic hoặc Echo  
+- **Domain Layer**: Business entities, validation rules, and domain errors
+- **Ports Layer**: Service and repository interfaces (contracts)
+- **Service Layer**: Business logic orchestration, cross-module coordination
+- **Adapter Layer**: 
+  - `handler/`: HTTP endpoints and request/response mapping
+  - `repository/`: Data persistence (SQLite, PostgreSQL)
+  - Other adapters: Git operations, Docker integration, Traefik configuration
 
-## Hướng dẫn cài đặt nhanh
 
-### Yêu cầu hệ thống
+## Technology Stack
 
-- Go 1.21 trở lên  
-- Docker Engine đã được cài đặt và đang chạy  
-- Git  
+- **Language:** Go (Golang) 1.21+
+- **Container Engine:** Docker SDK (Moby)
+- **Build Engine:** Cloud Native Buildpacks (CNB)
+- **Database:** SQLite (default) or PostgreSQL
+- **Web Framework:** Gin Gonic
+- **API Documentation:** Swagger/OpenAPI
+- **Source Control Integration:** Git  
 
-### Các bước cài đặt
+## Quick Start Guide
 
-1. Clone repository:
+### System Requirements
 
-```
+- Go 1.21 or higher
+- Docker Engine installed and running
+- Git
+
+### Installation Steps
+
+1. Clone the repository:
+
+```bash
 git clone https://github.com/huyvnnb/acendio
 cd acendio
 ```
 
-2. Cài đặt dependencies:
+2. Install dependencies:
 
-```
+```bash
 go mod tidy
 ```
 
-3. Thiết lập môi trường:  
-Tạo file `.env` (nếu có file mẫu) và cấu hình các biến môi trường cần thiết.
+3. Set up environment (optional):  
+Create an `.env` file and configure environment variables if needed. You can check the existing configuration in docker-compose.yml as reference.
 
-4. Chạy ứng dụng:
+4. Run the application:
 
-```
+```bash
 go run cmd/server/main.go
 ```
 
-## Swagger API Docs
+The server will start on `http://localhost:8080` by default.
 
-Sau khi chạy server, mở Swagger UI tại:
+### Docker Compose (Recommended for local development)
+
+```bash
+docker-compose up -d
+```
+
+This will start:
+- Acendio server on port 8080
+- SQLite database (in-container)
+- Traefik reverse proxy on port 80
+
+## API Documentation
+
+After starting the server, access the Swagger UI at:
 
 ```
 http://localhost:8080/swagger/index.html
 ```
 
-Nếu thay đổi endpoint hoặc request/response model, regenerate docs bằng lệnh:
+If you modify endpoints or request/response models, regenerate the documentation:
 
-```
+```bash
 swag init --generalInfo cmd/server/main.go --output docs --parseDependency --parseInternal
 ```
+
+## Project Structure Overview
+
+### Module Organization
+
+Each module (`app`, `build`, `database`, `deployment`, `project`, `routing`) follows hexagonal architecture:
+
+| Layer | Responsibility |
+|-------|----------------|
+| **Domain** | Core business entities, validation rules, domain-specific errors |
+| **Ports** | Interface contracts (repository, service interfaces) |
+| **Service** | Business logic, orchestration, inter-module coordination |
+| **Adapter** | External integrations (HTTP handlers, databases, APIs) |
+
+### Key Modules
+
+- **project**: Project management (CRUD operations, grouping)
+- **app**: Application definitions and lifecycle management
+- **build**: CI/CD pipeline, buildpack detection, image building
+- **deployment**: Runtime orchestration, container management, scaling
+- **database**: Database resource provisioning and binding
+- **routing**: Ingress configuration, traffic routing via Traefik
+
+## Development Guidelines
+
+### Code Style
+
+- Follow the [Project Module](internal/modules/project) as the architectural reference
+- Use consistent error handling patterns across modules
+- Place DTOs in `ports/` for interface clarity
+- Validate at domain layer, not in HTTP handlers
+
+### Testing
+
+- Write unit tests for domain logic
+- Use test fixtures and interfaces for mocking
+- Maintain test coverage for critical paths
+
+### Contributing
+
+Before submitting a PR:
+1. Ensure all tests pass: `go test ./...`
+2. Run code formatter: `go fmt ./...`
+3. Update Swagger docs if you add/modify endpoints
+4. Follow the established module structure
