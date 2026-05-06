@@ -268,3 +268,17 @@ Before submitting a PR:
 2. Run code formatter: `go fmt ./...`
 3. Update Swagger docs if you add/modify endpoints
 4. Follow the established module structure
+
+## License
+
+This project is licensed under the **MIT License** - see the [LICENSE](LICENSE) file for details.
+
+MIT License allows you to:
+- ✅ Use the software for any purpose
+- ✅ Copy, modify, and distribute the software
+- ✅ Include the software in proprietary applications
+
+With the condition that:
+- ⚠️ The license and copyright notice must be included in all copies or substantial portions of the software
+
+For more information, visit https://opensource.org/licenses/MIT
