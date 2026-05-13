@@ -19,4 +19,9 @@ services:
     read_only: true
     tmpfs:
       - /tmp
-    network_mode: bridge
+    networks:
+      - acendio
+
+networks:
+  acendio:
+    driver: bridge

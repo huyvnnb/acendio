@@ -18,13 +18,15 @@ type appServiceImpl struct {
 	repo        ports.AppRepository
 	projectRepo projectPorts.ProjectRepository
 	trigger     projPorts.DeploymentTrigger
+	autoTrigger bool
 }
 
-func NewAppService(repo ports.AppRepository, projectRepo projectPorts.ProjectRepository, trigger projPorts.DeploymentTrigger) ports.AppService {
+func NewAppService(repo ports.AppRepository, projectRepo projectPorts.ProjectRepository, trigger projPorts.DeploymentTrigger, autoTrigger bool) ports.AppService {
 	return &appServiceImpl{
 		repo:        repo,
 		projectRepo: projectRepo,
 		trigger:     trigger,
+		autoTrigger: autoTrigger,
 	}
 }
 
@@ -64,7 +66,9 @@ func (s *appServiceImpl) CreateApp(ctx context.Context, req ports.CreateAppReq) 
 		return nil, err
 	}
 
-	go s.trigger.TriggerReconcile(context.Background(), app.Metadata.ID)
+	if s.autoTrigger {
+		go s.trigger.TriggerReconcile(context.Background(), app.Metadata.ID)
+	}
 
 	return app, nil
 }
@@ -148,7 +152,9 @@ func (s *appServiceImpl) UpdateAppSpec(ctx context.Context, projectID string, ap
 	}
 
 	// 5. Kích hoạt vòng lặp điều hòa (Reconciliation)
-	go s.trigger.TriggerReconcile(context.Background(), app.Metadata.ID)
+	if s.autoTrigger {
+		go s.trigger.TriggerReconcile(context.Background(), app.Metadata.ID)
+	}
 
 	return app, nil
 }

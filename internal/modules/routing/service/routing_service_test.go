@@ -63,7 +63,7 @@ func TestSync_NoActiveIPs_CleansProxy(t *testing.T) {
 
 	repo := &fakeIngressRepo{ingress: ing}
 	proxy := &fakeProxyManager{}
-	svc := NewRoutingService(repo, &fakeInstanceProvider{ips: []string{}}, proxy)
+	svc := NewRoutingService(repo, &fakeInstanceProvider{ips: []string{}}, proxy, false)
 
 	err = svc.Sync(context.Background(), "app-1")
 	require.NoError(t, err)
@@ -78,7 +78,7 @@ func TestSync_UpdateRoutingError_SetsErrorStatus(t *testing.T) {
 
 	repo := &fakeIngressRepo{ingress: ing}
 	proxy := &fakeProxyManager{updateErr: errors.New("proxy failed")}
-	svc := NewRoutingService(repo, &fakeInstanceProvider{ips: []string{"10.0.0.1"}}, proxy)
+	svc := NewRoutingService(repo, &fakeInstanceProvider{ips: []string{"10.0.0.1"}}, proxy, false)
 
 	err = svc.Sync(context.Background(), "app-1")
 	require.Error(t, err)
@@ -94,7 +94,7 @@ func TestApplyIngress_ExistingIngress_UpdatesSpec(t *testing.T) {
 
 	repo := &fakeIngressRepo{ingress: ing}
 	proxy := &fakeProxyManager{}
-	svc := NewRoutingService(repo, &fakeInstanceProvider{ips: []string{}}, proxy)
+	svc := NewRoutingService(repo, &fakeInstanceProvider{ips: []string{}}, proxy, false)
 
 	err = svc.ApplyIngress(context.Background(), "app-1", ports.ApplyIngressRequest{Domains: []string{"new.example.com"}, TargetPort: 9090})
 	require.NoError(t, err)

@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/signal"
 	"strconv"
+	"strings"
 	"syscall"
 	"time"
 
@@ -52,6 +53,8 @@ const (
 	defaultBuildWorkspace  = "/tmp/acendio-builds"
 	defaultTraefikConfig   = "./traefik-configs"
 	defaultBaseDomain      = "127.0.0.1.nip.io"
+	defaultDockerNetwork   = "acendio"
+	defaultAutoTrigger     = false
 	defaultPort            = 8080
 	defaultShutdownTimeout = 20 * time.Second
 )
@@ -77,6 +80,22 @@ func getenvInt(key string, fallback int) int {
 	return parsed
 }
 
+func getenvBool(key string, fallback bool) bool {
+	v := strings.ToLower(strings.TrimSpace(os.Getenv(key)))
+	if v == "" {
+		return fallback
+	}
+	switch v {
+	case "1", "true", "yes", "y", "on":
+		return true
+	case "0", "false", "no", "n", "off":
+		return false
+	default:
+		log.Printf("invalid value for %s=%q, using default %t", key, v, fallback)
+		return fallback
+	}
+}
+
 // @title Acendio API
 // @version 1.0
 // @description Acendio PaaS API for app, build, deployment, and ingress management.
@@ -87,6 +106,8 @@ func main() {
 	buildWorkspace := getenv("ACENDIO_BUILD_WORKSPACE", defaultBuildWorkspace)
 	traefikConfigDir := getenv("ACENDIO_TRAEFIK_CONFIG_DIR", defaultTraefikConfig)
 	baseDomain := getenv("ACENDIO_BASE_DOMAIN", defaultBaseDomain)
+	dockerNetwork := getenv("ACENDIO_DOCKER_NETWORK", defaultDockerNetwork)
+	autoTrigger := getenvBool("ACENDIO_AUTO_TRIGGER", defaultAutoTrigger)
 	port := getenvInt("ACENDIO_PORT", defaultPort)
 
 	if err := os.MkdirAll(buildWorkspace, 0755); err != nil {
@@ -130,7 +151,7 @@ func main() {
 		log.Fatal("Failed to initialize database repository:", err)
 	}
 	dbService := dbServiceImpl.NewDatabaseService(dbRepo)
-	dbDriver, err := dockerDriverAdapter.NewDockerDriver()
+	dbDriver, err := dockerDriverAdapter.NewDockerDriver(dockerNetwork)
 	if err != nil {
 		log.Printf("Failed to initialize database docker driver: %v", err)
 		log.Fatal("Failed to initialize database docker driver")
@@ -151,7 +172,7 @@ func main() {
 	}
 
 	// Deployment
-	driver, err := deployDriverAdapter.NewDockerDriver()
+	driver, err := deployDriverAdapter.NewDockerDriver(dockerNetwork)
 	if err != nil {
 		log.Fatal("Failed to initilize docker driver: ", err)
 	}
@@ -160,15 +181,15 @@ func main() {
 		log.Fatal("Failed to initialize deployment repository:", err)
 	}
 	reconciler := deployServiceImpl.NewReconciler(driver, wlRepo)
-	deploymentService := deployServiceImpl.NewDeploymentService(reconciler, wlRepo, appRepo, buildRepo, driver)
+	deploymentService := deployServiceImpl.NewDeploymentService(reconciler, wlRepo, appRepo, buildRepo, dbRepo, driver, autoTrigger)
 	deploymentHandler := deployHandlerAdapter.NewDeploymentHandler(deploymentService)
 
-	appService := appServiceImpl.NewAppService(appRepo, projectRepo, deploymentService)
+	appService := appServiceImpl.NewAppService(appRepo, projectRepo, deploymentService, autoTrigger)
 	appHandler := appHandlerAdapter.NewAppHandler(appService)
 
 	gitService := git.NewGitService()
 
-	buildService := buildServiceImpl.NewReleaseService(buildRepo, appRepo, cnbBuilder, deploymentService, gitService)
+	buildService := buildServiceImpl.NewReleaseService(buildRepo, appRepo, cnbBuilder, deploymentService, gitService, autoTrigger)
 	buildHandler := buildHandlerAdapter.NewBuildHandler(buildService)
 
 	// Routing
@@ -177,14 +198,14 @@ func main() {
 	if err != nil {
 		log.Fatal("Failed to initialize routing repository:", err)
 	}
-	routingService := routingServiceImpl.NewRoutingService(routingRepo, deploymentService, traefikManager)
+	routingService := routingServiceImpl.NewRoutingService(routingRepo, deploymentService, traefikManager, autoTrigger)
 	routingHandler := routingHandlerAdapter.NewRoutingHandler(routingService)
 
 	r := server.NewRouter(appHandler, buildHandler, dbHandler, deploymentHandler, projectHandler, routingHandler)
 
 	httpServer := &http.Server{
 		Addr:              ":" + strconv.Itoa(port),
-		Handler:           r,
+		Handler:           cors(r),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      30 * time.Second,
@@ -211,4 +232,19 @@ func main() {
 	}
 
 	log.Println("Server stopped")
+}
+
+func cors(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Access-Control-Allow-Origin", "http://localhost:5173")
+		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
+		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
+
+		if r.Method == http.MethodOptions {
+			w.WriteHeader(http.StatusOK)
+			return
+		}
+
+		next.ServeHTTP(w, r)
+	})
 }

@@ -13,13 +13,15 @@ type routingServiceImpl struct {
 	repo             ports.IngressRepository
 	instanceProvider ports.InstanceProvider
 	proxy            ports.ProxyManager
+	autoTrigger      bool
 }
 
-func NewRoutingService(repo ports.IngressRepository, instanceProvider ports.InstanceProvider, proxy ports.ProxyManager) ports.IngressService {
+func NewRoutingService(repo ports.IngressRepository, instanceProvider ports.InstanceProvider, proxy ports.ProxyManager, autoTrigger bool) ports.IngressService {
 	return &routingServiceImpl{
 		repo:             repo,
 		instanceProvider: instanceProvider,
 		proxy:            proxy,
+		autoTrigger:      autoTrigger,
 	}
 }
 
@@ -52,6 +54,9 @@ func (r *routingServiceImpl) ApplyIngress(ctx context.Context, appID string, req
 		return fmt.Errorf("failed to save ingress configuration: %w", err)
 	}
 
+	if !r.autoTrigger {
+		return nil
+	}
 	return r.Sync(ctx, appID)
 }
 
@@ -88,9 +93,16 @@ func (r *routingServiceImpl) Sync(ctx context.Context, appID string) error {
 		r.repo.Save(ctx, ingress)
 		return err
 	}
-	
+
 	ingress.Status.Phase = "Ready"
 	ingress.Status.Message = fmt.Sprintf("Synced with active IPs: %v", ips)
 	ingress.Status.LastSync = time.Now()
 	return r.repo.Save(ctx, ingress)
+}
+
+func (r *routingServiceImpl) DeleteIngress(ctx context.Context, appID string) error {
+	if err := r.repo.DeleteByAppID(ctx, appID); err != nil {
+		return err
+	}
+	return r.proxy.Cleanup(ctx, appID)
 }

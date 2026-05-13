@@ -20,6 +20,9 @@ type IngressService interface {
 
 	// Sync: Hàm này quan trọng để Reconciler gọi khi container thay đổi IP.
 	Sync(ctx context.Context, appID string) error
+
+	// DeleteIngress: Xóa cấu hình ingress và cleanup proxy.
+	DeleteIngress(ctx context.Context, appID string) error
 }
 
 type ProxyManager interface {

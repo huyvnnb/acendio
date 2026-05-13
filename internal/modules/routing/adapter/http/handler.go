@@ -135,7 +135,7 @@ func (h *RoutingHandler) Sync(c *gin.Context) {
 func (h *RoutingHandler) DeleteIngress(c *gin.Context) {
 	appID := c.Param("appID")
 
-	err := h.service.ApplyIngress(c.Request.Context(), appID, ports.ApplyIngressRequest{})
+	err := h.service.DeleteIngress(c.Request.Context(), appID)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return

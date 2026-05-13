@@ -6,8 +6,10 @@ import (
 	"log"
 	"time"
 
+	"github.com/containerd/errdefs"
 	"github.com/docker/docker/api/types/container"
 	"github.com/docker/docker/api/types/filters"
+	networktypes "github.com/docker/docker/api/types/network"
 	dockerClient "github.com/docker/docker/client"
 	"github.com/huyvnnb/acendio/internal/modules/deployment/domain"
 	"github.com/huyvnnb/acendio/internal/modules/deployment/ports"
@@ -15,15 +17,19 @@ import (
 )
 
 type dockerDriver struct {
-	cli *dockerClient.Client
+	cli     *dockerClient.Client
+	network string
 }
 
-func NewDockerDriver() (ports.ContainerDriver, error) {
+func NewDockerDriver(network string) (ports.ContainerDriver, error) {
 	cli, err := dockerClient.NewClientWithOpts(dockerClient.FromEnv, dockerClient.WithAPIVersionNegotiation())
 	if err != nil {
 		return nil, err
 	}
-	return &dockerDriver{cli: cli}, nil
+	if err := ensureNetwork(cli, network); err != nil {
+		return nil, err
+	}
+	return &dockerDriver{cli: cli, network: network}, nil
 }
 
 // CreateInstance implements [ports.ContainerDriver].
@@ -40,7 +46,18 @@ func (d *dockerDriver) CreateInstance(ctx context.Context, appID string, release
 		Env:    d.mapToEnvSlice(spec.EnvVars),
 	}
 
-	resp, err := d.cli.ContainerCreate(ctx, config, nil, nil, nil, "")
+	var networking *networktypes.NetworkingConfig
+	if d.network != "" {
+		networking = &networktypes.NetworkingConfig{
+			EndpointsConfig: map[string]*networktypes.EndpointSettings{
+				d.network: {
+					Aliases: []string{appID},
+				},
+			},
+		}
+	}
+
+	resp, err := d.cli.ContainerCreate(ctx, config, nil, networking, nil, "")
 
 	if err != nil {
 		return domain.Instance{}, err
@@ -91,7 +108,7 @@ func (d *dockerDriver) ListInstances(ctx context.Context, appID string) ([]domai
 	var instances []domain.Instance
 	for _, c := range containers {
 		log.Printf("[Docker Driver] Processing container: %s, Labels: %s", c.ID, c.Labels["acendio.app_id"])
-		
+
 		if c.Labels["acendio.app_id"] != appID {
 			continue
 		}
@@ -149,4 +166,23 @@ func (a *dockerDriver) extractPortFromLabels(labels map[string]string) int {
 		return port
 	}
 	return 0
+}
+
+func ensureNetwork(cli *dockerClient.Client, name string) error {
+	if name == "" {
+		return nil
+	}
+
+	ctx := context.Background()
+	if _, err := cli.NetworkInspect(ctx, name, networktypes.InspectOptions{}); err == nil {
+		return nil
+	} else if !errdefs.IsNotFound(err) {
+		return fmt.Errorf("failed to inspect network %s: %w", name, err)
+	}
+
+	_, err := cli.NetworkCreate(ctx, name, networktypes.CreateOptions{Driver: "bridge"})
+	if err != nil {
+		return fmt.Errorf("failed to create network %s: %w", name, err)
+	}
+	return nil
 }

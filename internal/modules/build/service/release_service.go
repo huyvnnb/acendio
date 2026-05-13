@@ -15,20 +15,22 @@ import (
 )
 
 type releaseServiceImpl struct {
-	repo    ports.ReleaseRepository
-	appRepo appPorts.AppRepository
-	builder ports.ImageBuilder
-	trigger projPorts.DeploymentTrigger
-	git     ports.GitService
+	repo        ports.ReleaseRepository
+	appRepo     appPorts.AppRepository
+	builder     ports.ImageBuilder
+	trigger     projPorts.DeploymentTrigger
+	git         ports.GitService
+	autoTrigger bool
 }
 
-func NewReleaseService(repo ports.ReleaseRepository, appRepo appPorts.AppRepository, builder ports.ImageBuilder, trigger projPorts.DeploymentTrigger, git ports.GitService) ports.ReleaseService {
+func NewReleaseService(repo ports.ReleaseRepository, appRepo appPorts.AppRepository, builder ports.ImageBuilder, trigger projPorts.DeploymentTrigger, git ports.GitService, autoTrigger bool) ports.ReleaseService {
 	return &releaseServiceImpl{
-		repo:    repo,
-		appRepo: appRepo,
-		builder: builder,
-		trigger: trigger,
-		git:     git,
+		repo:        repo,
+		appRepo:     appRepo,
+		builder:     builder,
+		trigger:     trigger,
+		git:         git,
+		autoTrigger: autoTrigger,
 	}
 }
 
@@ -149,7 +151,7 @@ func (r *releaseServiceImpl) processBuild(ctx context.Context, rel *domain.Relea
 		fmt.Printf("Critical: failed to save final release status: %v\n", err)
 	}
 
-	if rel.Status.Phase == "Ready" {
+	if rel.Status.Phase == "Ready" && r.autoTrigger {
 		fmt.Printf("Build success, triggering deployment for app: %s\n", rel.AppID)
 		// Gọi trigger sang module Deploy
 		if err := r.trigger.TriggerReconcile(buildCtx, rel.AppID); err != nil {

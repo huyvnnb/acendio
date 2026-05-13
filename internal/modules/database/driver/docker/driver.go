@@ -9,23 +9,28 @@ import (
 	"github.com/containerd/errdefs"
 	"github.com/docker/docker/api/types/container"
 	"github.com/docker/docker/api/types/image"
+	networktypes "github.com/docker/docker/api/types/network"
 	dockerClient "github.com/docker/docker/client"
 	"github.com/huyvnnb/acendio/internal/modules/database/domain"
 	"github.com/huyvnnb/acendio/internal/modules/database/ports"
 )
 
 type dockerDriver struct {
-	client *dockerClient.Client
+	client  *dockerClient.Client
+	network string
 }
 
-func NewDockerDriver() (ports.Driver, error) {
+func NewDockerDriver(network string) (ports.Driver, error) {
 	cli, err := dockerClient.NewClientWithOpts(dockerClient.FromEnv, dockerClient.WithAPIVersionNegotiation())
 	if err != nil {
 		log.Printf("database.driver.docker init_error: %v", err)
 		return nil, err
 	}
+	if err := ensureNetwork(cli, network); err != nil {
+		return nil, err
+	}
 	log.Print("database.driver.docker init_success")
-	return &dockerDriver{client: cli}, nil
+	return &dockerDriver{client: cli, network: network}, nil
 }
 
 func (d *dockerDriver) Provision(ctx context.Context, db *domain.Database) (*ports.ProvisionResult, error) {
@@ -48,11 +53,17 @@ func (d *dockerDriver) Provision(ctx context.Context, db *domain.Database) (*por
 	} else {
 		if inspect.State.Running {
 			log.Printf("database.driver.provision already_running id=%s", db.Metadata.ID)
+			if err := d.ensureContainerNetwork(ctx, containerName, inspect.NetworkSettings.Networks); err != nil {
+				return nil, err
+			}
 			return nil, nil
 		}
 		if err := d.client.ContainerStart(ctx, containerName, container.StartOptions{}); err != nil {
 			log.Printf("database.driver.provision start_existing_error id=%s err=%v", db.Metadata.ID, err)
 			return nil, fmt.Errorf("docker: failed to start existing container: %w", err)
+		}
+		if err := d.ensureContainerNetwork(ctx, containerName, inspect.NetworkSettings.Networks); err != nil {
+			return nil, err
 		}
 		log.Printf("database.driver.provision started_existing id=%s", db.Metadata.ID)
 		newInspect, _ := d.client.ContainerInspect(ctx, containerName)
@@ -70,6 +81,17 @@ func (d *dockerDriver) Provision(ctx context.Context, db *domain.Database) (*por
 	log.Printf("database.driver.image_pull success id=%s image=%s", db.Metadata.ID, imageTag)
 
 	env := d.getEnvVars(db)
+	var networking *networktypes.NetworkingConfig
+	if d.network != "" {
+		networking = &networktypes.NetworkingConfig{
+			EndpointsConfig: map[string]*networktypes.EndpointSettings{
+				d.network: {
+					Aliases: []string{containerName},
+				},
+			},
+		}
+	}
+
 	resp, err := d.client.ContainerCreate(ctx,
 		&container.Config{
 			Image: imageTag,
@@ -86,7 +108,7 @@ func (d *dockerDriver) Provision(ctx context.Context, db *domain.Database) (*por
 			},
 			RestartPolicy: container.RestartPolicy{Name: "always"},
 		},
-		nil, nil, containerName,
+		networking, nil, containerName,
 	)
 	if err != nil {
 		log.Printf("database.driver.container_create error id=%s err=%v", db.Metadata.ID, err)
@@ -182,4 +204,40 @@ func (d *dockerDriver) makeResult(inspect container.InspectResponse, engine doma
 		InternalIP: ip,
 		Port:       port,
 	}
+}
+
+// Kiểm tra network đã tồn tại chưa. Nếu chưa thì tạo mới.
+func ensureNetwork(cli *dockerClient.Client, name string) error {
+	if name == "" {
+		return nil
+	}
+
+	ctx := context.Background()
+	if _, err := cli.NetworkInspect(ctx, name, networktypes.InspectOptions{}); err == nil {
+		return nil
+	} else if !dockerClient.IsErrNotFound(err) {
+		return fmt.Errorf("failed to inspect network %s: %w", name, err)
+	}
+
+	_, err := cli.NetworkCreate(ctx, name, networktypes.CreateOptions{Driver: "bridge"})
+	if err != nil {
+		return fmt.Errorf("failed to create network %s: %w", name, err)
+	}
+	return nil
+}
+
+func (d *dockerDriver) ensureContainerNetwork(ctx context.Context, containerName string, networks map[string]*networktypes.EndpointSettings) error {
+	if d.network == "" {
+		return nil
+	}
+	if networks != nil {
+		if _, ok := networks[d.network]; ok {
+			return nil
+		}
+	}
+
+	if err := d.client.NetworkConnect(ctx, d.network, containerName, nil); err != nil {
+		return fmt.Errorf("failed to connect container %s to network %s: %w", containerName, d.network, err)
+	}
+	return nil
 }

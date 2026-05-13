@@ -8,6 +8,7 @@ import (
 
 	appDomain "github.com/huyvnnb/acendio/internal/modules/app/domain"
 	buildDomain "github.com/huyvnnb/acendio/internal/modules/build/domain"
+	dbDomain "github.com/huyvnnb/acendio/internal/modules/database/domain"
 	depDomain "github.com/huyvnnb/acendio/internal/modules/deployment/domain"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -68,6 +69,25 @@ type fakeReleaseRepo struct {
 	byIDErr error
 }
 
+type fakeDBRepo struct{}
+
+func (f *fakeDBRepo) Create(_ context.Context, _ *dbDomain.Database) error { return nil }
+func (f *fakeDBRepo) GetByID(_ context.Context, _ string, _ string) (*dbDomain.Database, error) {
+	return nil, dbDomain.ErrDatabaseNotFound
+}
+func (f *fakeDBRepo) GetByName(_ context.Context, _ string, _ string) (*dbDomain.Database, error) {
+	return nil, dbDomain.ErrDatabaseNotFound
+}
+func (f *fakeDBRepo) ListAll(_ context.Context) ([]*dbDomain.Database, error) { return nil, nil }
+func (f *fakeDBRepo) ListByProject(_ context.Context, _ string) ([]*dbDomain.Database, error) {
+	return []*dbDomain.Database{}, nil
+}
+func (f *fakeDBRepo) Update(_ context.Context, _ *dbDomain.Database) error { return nil }
+func (f *fakeDBRepo) UpdateStatus(_ context.Context, _ string, _ string, _ dbDomain.DatabaseStatus) error {
+	return nil
+}
+func (f *fakeDBRepo) Delete(_ context.Context, _ string, _ string) error { return nil }
+
 func (f *fakeReleaseRepo) Save(_ context.Context, _ *buildDomain.Release) error { return nil }
 func (f *fakeReleaseRepo) FindByID(_ context.Context, _ string) (*buildDomain.Release, error) {
 	return f.release, f.byIDErr
@@ -96,7 +116,9 @@ func TestTriggerReconcile_ReleaseNotReady(t *testing.T) {
 		wlRepo,
 		&fakeDepAppRepo{},
 		&fakeReleaseRepo{release: &buildDomain.Release{Status: buildDomain.ReleaseStatus{Phase: "Building"}}},
+		&fakeDBRepo{},
 		&fakeDriver{},
+		false,
 	)
 
 	err := svc.TriggerReconcile(context.Background(), "app-1")
@@ -110,12 +132,14 @@ func TestGetActiveIPs_FiltersRunningInstances(t *testing.T) {
 		&fakeWorkloadRepo{},
 		&fakeDepAppRepo{},
 		&fakeReleaseRepo{},
+		&fakeDBRepo{},
 		&fakeDriver{instances: []depDomain.Instance{
 			{IP: "10.0.0.1", State: "running"},
 			{IP: "", State: "running"},
 			{IP: "10.0.0.3", State: "exited"},
 			{IP: "10.0.0.2", State: "running"},
 		}},
+		false,
 	)
 
 	ips, err := svc.GetActiveIPs(context.Background(), "app-1")
@@ -129,7 +153,9 @@ func TestApplyDeployment_AppNotFound(t *testing.T) {
 		&fakeWorkloadRepo{},
 		&fakeDepAppRepo{err: errors.New("missing")},
 		&fakeReleaseRepo{},
+		&fakeDBRepo{},
 		&fakeDriver{},
+		false,
 	)
 
 	err := svc.ApplyDeployment(context.Background(), "app-1", "rel-1")

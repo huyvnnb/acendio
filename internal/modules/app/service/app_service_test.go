@@ -69,7 +69,7 @@ func (f *fakeTrigger) TriggerReconcile(_ context.Context, _ string) error { retu
 
 func TestGetAppByID_ProjectMismatch_ReturnsNotFound(t *testing.T) {
 	repo := &fakeAppRepo{app: &appDomain.Application{ProjectID: "proj-1"}}
-	svc := NewAppService(repo, &fakeProjectRepo{}, &fakeTrigger{})
+	svc := NewAppService(repo, &fakeProjectRepo{}, &fakeTrigger{}, false)
 
 	app, err := svc.GetAppByID(context.Background(), "proj-2", "app-1")
 	require.Error(t, err)
@@ -79,7 +79,7 @@ func TestGetAppByID_ProjectMismatch_ReturnsNotFound(t *testing.T) {
 
 func TestUpdateAppSpec_ProjectMismatch_DoesNotSave(t *testing.T) {
 	repo := &fakeAppRepo{app: &appDomain.Application{ProjectID: "proj-1"}}
-	svc := NewAppService(repo, &fakeProjectRepo{}, &fakeTrigger{})
+	svc := NewAppService(repo, &fakeProjectRepo{}, &fakeTrigger{}, false)
 
 	updated, err := svc.UpdateAppSpec(context.Background(), "proj-2", "app-1", ports.UpdateSpecReq{})
 	require.Error(t, err)
@@ -90,7 +90,7 @@ func TestUpdateAppSpec_ProjectMismatch_DoesNotSave(t *testing.T) {
 
 func TestDeleteApp_ProjectMismatch_DoesNotDelete(t *testing.T) {
 	repo := &fakeAppRepo{app: &appDomain.Application{ProjectID: "proj-1"}}
-	svc := NewAppService(repo, &fakeProjectRepo{}, &fakeTrigger{})
+	svc := NewAppService(repo, &fakeProjectRepo{}, &fakeTrigger{}, false)
 
 	err := svc.DeleteApp(context.Background(), "proj-2", "app-1")
 	require.Error(t, err)
@@ -100,7 +100,7 @@ func TestDeleteApp_ProjectMismatch_DoesNotDelete(t *testing.T) {
 
 func TestCreateApp_SetsTopLevelProjectID(t *testing.T) {
 	repo := &fakeAppRepo{}
-	svc := NewAppService(repo, &fakeProjectRepo{}, &fakeTrigger{})
+	svc := NewAppService(repo, &fakeProjectRepo{}, &fakeTrigger{}, false)
 
 	app, err := svc.CreateApp(context.Background(), ports.CreateAppReq{
 		ProjectID: "proj-1",
@@ -118,7 +118,7 @@ func TestCreateApp_SetsTopLevelProjectID(t *testing.T) {
 
 func TestCreateApp_ProjectNotFound_ReturnsError(t *testing.T) {
 	repo := &fakeAppRepo{}
-	svc := NewAppService(repo, &fakeProjectRepo{getByIDErr: projectDomain.ErrProjectNotFound}, &fakeTrigger{})
+	svc := NewAppService(repo, &fakeProjectRepo{getByIDErr: projectDomain.ErrProjectNotFound}, &fakeTrigger{}, false)
 
 	app, err := svc.CreateApp(context.Background(), ports.CreateAppReq{
 		ProjectID: "missing",
@@ -137,7 +137,7 @@ func TestUpdateAppStatus_UsesTopLevelProjectID(t *testing.T) {
 		ProjectID: "proj-1",
 		Status:    appDomain.AppStatus{Phase: "Pending"},
 	}}
-	svc := NewAppService(repo, &fakeProjectRepo{}, &fakeTrigger{})
+	svc := NewAppService(repo, &fakeProjectRepo{}, &fakeTrigger{}, false)
 
 	err := svc.UpdateAppStatus(context.Background(), "proj-1", "app-1", appDomain.AppStatus{Phase: "Running"})
 	require.NoError(t, err)
